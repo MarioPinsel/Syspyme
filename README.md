@@ -70,7 +70,7 @@ cd Frontend && npm run lint && npm run build
 ```
 
 - `Backend/npm test`: 10 pruebas de contrato.
-- `BackendSpring/./mvnw test`: 13 pruebas con Spring Boot (auth, roles, multi-tenant, CRUD, ventas, errores, CORS y rate limit).
+- `BackendSpring/./mvnw test`: 14 pruebas con Spring Boot (auth, roles, multi-tenant, CRUD, ventas, errores, CORS y rate limit).
 - El smoke de Node también puede apuntar a Spring:
   `cd Backend && SMOKE_BASE_URL=http://localhost:8080 node scripts/smoke.mjs`.
 

@@ -45,7 +45,7 @@ Backend (desde `Backend/`):
 
 Backend Spring (desde `BackendSpring/`):
 - `./mvnw spring-boot:run` — API en `PORT` (default 8080).
-- `./mvnw test` — 13 pruebas de contrato/paridad contra PostgreSQL local.
+- `./mvnw test` — 14 pruebas de contrato/paridad contra PostgreSQL local.
 - `./mvnw -q -DskipTests package` — empaqueta el JAR.
 - Requiere Java 25 y el mismo PostgreSQL local; usa las mismas variables `DB_*`, `JWT_SECRET`, `MAIL_*`.
 

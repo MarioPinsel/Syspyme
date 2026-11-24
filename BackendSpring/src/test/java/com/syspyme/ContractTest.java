@@ -95,7 +95,7 @@ class ContractTest {
 
             String document = "10" + suffix;
             ResponseEntity<Map> customer = post("/customers/createCustomer", Map.of(
-                    "name", "Cliente Spring",
+                    "name", "Cliente <b>Spring</b>",
                     "document", document,
                     "phone", "3001234567",
                     "email", "cliente" + suffix + "@syspyme.local"), token, Map.class);
@@ -137,6 +137,8 @@ class ContractTest {
             ResponseEntity<String> html = get("/sales/getSale/" + receiptId.longValue(), token, String.class);
             assertThat(html.getStatusCode().value()).isEqualTo(200);
             assertThat(html.getBody()).contains("Factura");
+            assertThat(html.getBody()).contains("&lt;b&gt;Spring&lt;/b&gt;");
+            assertThat(html.getBody()).doesNotContain("<b>Spring</b>");
 
             String rollbackCode = "ROL" + suffix;
             post("/inventory/createProduct", Map.of(
