@@ -48,3 +48,8 @@ management:
     web:
       exposure:
         include: health,info
+  health:
+    # En local el correo usa consola/tmp/mail; no hay SMTP en 1025.
+    # Se puede reactivar con MANAGEMENT_HEALTH_MAIL_ENABLED=true si se levanta Mailpit.
+    mail:
+      enabled: false
