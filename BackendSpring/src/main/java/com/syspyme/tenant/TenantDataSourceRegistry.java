@@ -58,7 +58,7 @@ public class TenantDataSourceRegistry {
 
     public TenantHandle get(String companyName) {
         List<String> rows = core.query(
-                "SELECT db_name FROM empresas WHERE nombre = ?",
+                "SELECT db_name FROM empresas WHERE LOWER(nombre) = LOWER(?)",
                 (resultSet, rowNum) -> resultSet.getString("db_name"),
                 companyName);
 

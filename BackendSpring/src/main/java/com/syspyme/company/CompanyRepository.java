@@ -29,7 +29,7 @@ public class CompanyRepository {
     }
 
     public Optional<CompanyRow> findByName(String nombre) {
-        return queryCompany("SELECT * FROM empresas WHERE nombre = ?", nombre);
+        return queryCompany("SELECT * FROM empresas WHERE LOWER(nombre) = LOWER(?)", nombre);
     }
 
     public Optional<TempCompanyRow> findTempByEmail(String correo) {
@@ -37,7 +37,7 @@ public class CompanyRepository {
     }
 
     public Optional<TempCompanyRow> findTempByName(String nombre) {
-        return queryTemp("SELECT * FROM temp_Empresas WHERE nombre = ?", nombre);
+        return queryTemp("SELECT * FROM temp_Empresas WHERE LOWER(nombre) = LOWER(?)", nombre);
     }
 
     public void createTemp(String nombre, String nit, String correo, String password, int code, LocalDateTime createdAt) {

@@ -84,7 +84,7 @@ export async function provisionTenantDatabase(dbName) {
 }
 
 export async function getTenantPool(companyName) {
-    const result = await corePool.query('SELECT db_name FROM empresas WHERE nombre = $1', [companyName]);
+    const result = await corePool.query('SELECT db_name FROM empresas WHERE LOWER(nombre) = LOWER($1)', [companyName]);
     if (result.rowCount === 0) {
         throw new Error(`Empresa no encontrada: ${companyName}`);
     }

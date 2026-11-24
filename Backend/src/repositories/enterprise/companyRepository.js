@@ -20,7 +20,7 @@ export const findEmpresaByCorreo = async (correo) => {
 };
 
 export const findEmpresaByNombre = async (nombre) => {
-  const query = `SELECT * FROM empresas WHERE nombre = $1`;
+  const query = `SELECT * FROM empresas WHERE LOWER(nombre) = LOWER($1)`;
   return await pool.query(query, [nombre]);
 };
 
@@ -40,7 +40,7 @@ export const findTempEmpresaByCorreo = async (correo) => {
 };
 
 export const findTempEmpresaByNombre = async (nombre) => {
-  const query = `SELECT * FROM temp_Empresas WHERE nombre = $1`;
+  const query = `SELECT * FROM temp_Empresas WHERE LOWER(nombre) = LOWER($1)`;
   return await pool.query(query, [nombre]);
 };
 
