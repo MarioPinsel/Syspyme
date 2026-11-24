@@ -1,18 +1,29 @@
-# React + Vite
+# Syspyme — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19 + Vite 7. Consume la API local del backend (`http://localhost:3000`).
 
-Currently, two official plugins are available:
+## Arranque local
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+```bash
+cd Frontend
+cp .env.example .env   # VITE_API_URL=http://localhost:3000
+npm install
+npm run dev
+```
 
-## React Compiler
+Abre `http://localhost:5173`.
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+## Comandos
 
-Note: This will impact Vite dev & build performances.
+- `npm run dev` — Vite con HMR.
+- `npm run lint` — ESLint (debe pasar sin errores).
+- `npm run typecheck` — TypeScript en modo estricto, sin emitir archivos.
+- `npm run build` — `tsc --noEmit` + build de producción en `dist/`.
+- `npm start` — sirve `dist/` con `server.js` en `PORT` o 8080.
 
-## Expanding the ESLint configuration
+## Estado
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- TypeScript estricto en todo `src/` (`.ts`/`.tsx`).
+- Los cookies de sesión usan `secure` solo cuando el sitio corre sobre HTTPS, para que el login funcione en local.
+- No hay tests de frontend todavía; la verificación es `npm run lint && npm run build`.
+- Explicación de la migración: `docs/fase-1-typescript.md`.
