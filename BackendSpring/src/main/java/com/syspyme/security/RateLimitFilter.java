@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.MediaType;
@@ -26,9 +27,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     private final Map<String, Bucket> buckets = new ConcurrentHashMap<>();
     private final ObjectMapper objectMapper;
+    private final int max;
 
-    public RateLimitFilter(ObjectMapper objectMapper) {
+    public RateLimitFilter(ObjectMapper objectMapper, @Value("${app.rate-limit.max:30}") int max) {
         this.objectMapper = objectMapper;
+        this.max = max;
     }
 
     @Override
@@ -46,7 +49,6 @@ public class RateLimitFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String key = request.getRequestURI() + ":" + request.getRemoteAddr();
         long now = System.currentTimeMillis();
-        int max = request.getRequestURI().equals("/auth/registerEmpresa") ? 30 : 30;
 
         Bucket bucket = buckets.compute(key, (ignored, current) -> {
             if (current == null || current.resetAt() <= now) {
