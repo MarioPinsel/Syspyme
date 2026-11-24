@@ -1,2 +1,6 @@
 # Documentación local del proyecto (no se versiona)
 docs/
+
+# IDE
+.idea/
+*.iml

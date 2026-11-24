@@ -2,7 +2,7 @@
 
 Syspyme: facturador POS educativo para mipymes colombianas. Hay tres piezas independientes: `Backend/` (API Express 5 original), `BackendSpring/` (nueva API Spring Boot 4 / Java 25) y `Frontend/` (React 19 + TypeScript + Vite 7). Durante la Fase 2, Node y Spring conviven para comparar paridad.
 
-Contexto de proyecto y acuerdos: `docs/contexto-proyecto-syspyme.md`. `docs/arquitectura-syspyme.md` describe la arquitectura actual y la evolución objetivo (OCI y Smart City). TypeScript ya está completo y Spring Boot está en curso en `BackendSpring/`; Docker sigue pendiente.
+Contexto de proyecto y acuerdos: `docs/contexto-proyecto-syspyme.md`. `docs/arquitectura-syspyme.md` describe la arquitectura actual y la evolución objetivo (OCI y Smart City). TypeScript y la Fase 2 Spring Boot están completos en local; Docker sigue pendiente.
 
 ## Puesta en marcha local
 
@@ -11,14 +11,20 @@ Requisitos: Node 22+ y PostgreSQL 16 instalado. No se usa Azure ni Gmail.
 ```bash
 # Desde la raíz
 bash scripts/local-db.sh init      # crea/inicia cluster local y la BD core
+
+# Backend Node
 cd Backend && cp .env.example .env # ajusta credenciales y JWT_SECRET
 npm install
 npm run dev
 
-# En otra terminal
+# Backend Spring (otra terminal)
+cd BackendSpring && cp .env.example .env
+./mvnw spring-boot:run
+
+# Frontend (otra terminal)
 cd Frontend && cp .env.example .env
 npm install
-npm run dev
+npm run dev:spring   # o dev:node
 ```
 
 - El cluster local vive en `~/.local/share/syspyme/pgdata`, puerto `5432`, socket en `/tmp/opencode`.
@@ -43,7 +49,9 @@ Backend Spring (desde `BackendSpring/`):
 - Requiere Java 25 y el mismo PostgreSQL local; usa las mismas variables `DB_*`, `JWT_SECRET`, `MAIL_*`.
 
 Frontend (desde `Frontend/`):
-- `npm run dev`, `npm run lint`, `npm run typecheck`, `npm run build`.
+- `npm run dev`, `npm run dev:node`, `npm run dev:spring`.
+- `npm run lint`, `npm run typecheck`, `npm run build`, `npm run build:node`, `npm run build:spring`.
+- `.env.node` apunta a `localhost:3000`; `.env.spring` a `localhost:8080`; `.env` local está ignorado.
 - `npm run build` ejecuta `tsc --noEmit` antes de Vite; no lo saltes.
 - `npm start` sirve `dist/` con `Frontend/server.js` (puerto `PORT` o 8080); requiere `npm run build` antes.
 - Verificación recomendada: `npm run lint && npm run build`.
@@ -51,7 +59,7 @@ Frontend (desde `Frontend/`):
 ## Entorno
 
 - Backend: `PORT`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_ADMIN_DB`, `DB_SSL`, `JWT_SECRET`, `CODE_EXPIRATION_MINUTES`, `CORS_ORIGINS`, `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`.
-- Frontend: `VITE_API_URL` (default `http://localhost:3000` si falta).
+- Frontend: `VITE_API_URL` (default `http://localhost:8080` si falta).
 - `DB_USER` necesita permiso `CREATEDB`: cada empresa tiene su propia base de datos local.
 - El esquema core se aplica al arrancar (`ensureCoreSchema`), leyendo desde la ruta del módulo, no del cwd.
 
@@ -77,6 +85,7 @@ Frontend (desde `Frontend/`):
 
 - No reintroduzcas Azure (`@azure/*`, Key Vault, `DefaultAzureCredential`): no hay cuenta ni credenciales.
 - Para crear una BD de tenant se usa la conexión administrativa (`DB_ADMIN_DB`, por defecto `postgres`); si el rol no tiene `CREATEDB`, el registro de empresa falla.
-- `Frontend/src/api/SyspymeAPI.js` es código muerto y llama una ruta inexistente (`inventory/Products`; el backend expone `/inventory/getProducts`). No lo uses como referencia.
+- Los dos backends deben responder el mismo contrato. Si cambias un endpoint, actualiza Node y Spring, y verifica con `Backend/npm test` y `BackendSpring/./mvnw test`.
+- `BackendSpring/` usa la misma normalización de nombre de BD que Node; no la cambies sin migrar `empresas.db_name`.
 - Los montos se guardan como `NUMERIC(12,2)`; `pg` los devuelve como string. Convierte con `Number()` antes de operar.
 - El XML/PDF se generan en memoria; no escribas archivos en rutas relativas al cwd salvo en `tmp/`.
