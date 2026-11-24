@@ -80,6 +80,8 @@ export async function generarPDFBuffer(xmlString) {
    const emisor = factura["cac:AccountingSupplierParty"];
    const cliente = factura["cac:AccountingCustomerParty"];
    const totales = factura["cac:LegalMonetaryTotal"];
+   const paymentMeans = factura["cac:PaymentMeans"] || {};
+   const paymentTerms = factura["cac:PaymentTerms"] || {};
    const lineas = factura["cac:InvoiceLine"];
    const cufe = factura["cbc:UUID"];
    const fecha = factura["cbc:IssueDate"];
@@ -350,7 +352,7 @@ export async function generarPDFBuffer(xmlString) {
       doc.fontSize(10)
          .fillColor(darkText)
          .font('Helvetica')
-         .text(p["cbc:Code"] || '', tableLeft + 5, yPos + 7, { width: col1Width - 10, align: 'left' })
+         .text(p["cbc:ID"] || '', tableLeft + 5, yPos + 7, { width: col1Width - 10, align: 'left' })
          .text(p["cac:Item"]["cbc:Description"] || '', tableLeft + col1Width + 5, yPos + 7, { width: col2Width - 10, align: 'left' })
          .text(p["cbc:InvoicedQuantity"] || '', tableLeft + col1Width + col2Width + 5, yPos + 7, { width: col3Width - 10, align: 'right' })
          .text(`$${formatearNumero(p["cac:Price"]["cbc:PriceAmount"]._)}`, tableLeft + col1Width + col2Width + col3Width + 5, yPos + 7, { width: col4Width - 10, align: 'right' })
@@ -379,21 +381,21 @@ export async function generarPDFBuffer(xmlString) {
       .font('Helvetica-Bold')
       .text('Método de Pago: ', totalesIzqX, totalesY, { continued: true })
       .font('Helvetica')
-      .text(totales["cbc:PaymentMethod"] || 'N/A');
+      .text(paymentMeans["cbc:PaymentMeansCode"] || 'N/A');
 
    totalesY += 16;
 
    doc.font('Helvetica-Bold')
       .text('Forma de Pago: ', totalesIzqX, totalesY, { continued: true })
       .font('Helvetica')
-      .text(totales["cbc:PaymentType"] || 'N/A');
+      .text(paymentMeans["cbc:ID"] || 'N/A');
 
    totalesY += 16;
 
    doc.font('Helvetica-Bold')
       .text('Plazo: ', totalesIzqX, totalesY, { continued: true })
       .font('Helvetica')
-      .text(totales["cbc:FinalTerm"] || '0');
+      .text(paymentTerms["cbc:Note"] || 'Plazo: 0 días');
 
    // Derecha
    totalesY = yPos + 12;

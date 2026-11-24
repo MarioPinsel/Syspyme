@@ -2,7 +2,6 @@ import {
     findProductByType,
     findProductByCode,
     findProductByIdOrCode,
-    findProductFromInventory,
     findAllProducts,
     findInventoryById,
     createProduct,
@@ -10,6 +9,8 @@ import {
     updateInventoryQuantity,
     updateProductById,
     deleteFromInventory,
+    deleteProductById,
+    productHasSales,
     findProductByCodeExcept
 } from "../repositories/inventory/inventoryRepository.js";
 
@@ -83,11 +84,10 @@ export const updateProductService = async (pool, {
     const changedFields = {};
 
     if (quantity !== undefined) {
-        if (quantity === inventoryRow.cantidad) {
+        if (Number(quantity) === Number(inventoryRow.cantidad)) {
             unchangedFields.push("quantity");
         } else {
             await updateInventoryQuantity(pool, id, quantity);
-
         }
     }
 
@@ -110,7 +110,7 @@ export const updateProductService = async (pool, {
     if (type !== undefined || description !== undefined) {
 
         const newType = type ?? product.tipo_producto;
-        const newDesc = description ?? product.descripcion;
+        const newDesc = description ? { ...product.descripcion, ...description } : product.descripcion;
 
         const typeSame = newType === product.tipo_producto;
         const descSame = JSON.stringify(newDesc) === JSON.stringify(product.descripcion);
@@ -134,7 +134,7 @@ export const updateProductService = async (pool, {
     }
 
     if (unitPrice !== undefined) {
-        if (unitPrice === product.precio_unitario) {
+        if (Number(unitPrice) === Number(product.precio_unitario)) {
             unchangedFields.push("unitPrice");
         } else {
             changedFields.precio_unitario = unitPrice;
@@ -162,10 +162,6 @@ export const updateProductService = async (pool, {
 export const getProductsService = async (pool) => {
     const result = await findAllProducts(pool);
 
-    if (result.rowCount === 0) {
-        return { success: false, message: "No hay productos actualmente" };
-    }
-
     return result.rows.map(row => ({
         inventoryId: row.inventory_id ?? null,
         cantidad: row.cantidad ?? 0,
@@ -188,10 +184,17 @@ export const deleteProductService = async (pool, { id }) => {
 
     const productId = exists.rows[0].id;
 
-    const inv = await findProductFromInventory(pool, productId);
-    if (inv.rowCount === 0) throw new Error("NOT_FOUND_INVENTORY");
-
     await deleteFromInventory(pool, productId);
 
-    return { message: "Producto eliminado correctamente (inventario vaciado)." };
+    const hasSales = await productHasSales(pool, productId);
+    if (hasSales.rowCount > 0) {
+        return {
+            success: true,
+            deleted: false,
+            message: "Inventario vaciado. El producto conserva facturas y no se eliminó."
+        };
+    }
+
+    await deleteProductById(pool, productId);
+    return { success: true, deleted: true, message: "Producto eliminado correctamente." };
 };

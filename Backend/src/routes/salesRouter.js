@@ -1,4 +1,4 @@
-import Router from 'express';
+import { Router } from 'express';
 import { createSaleController, getSaleController } from '../controllers/salesController.js'
 import { authToken } from '../middleware/authMiddleware.js';
 import { createSaleValidation } from '../middleware/validators.js'

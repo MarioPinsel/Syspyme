@@ -1,20 +1,23 @@
-import pg, { Result } from 'pg';
+import pg from 'pg';
 import fs from 'fs/promises';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+const useSsl = process.env.DB_SSL === 'true';
 
 export const pool = new pg.Pool({
     user: process.env.DB_USER,
     host: process.env.DB_HOST,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
-    port: process.env.DB_PORT,
-    ssl: {rejectUnauthorized: false}
+    port: Number(process.env.DB_PORT || 5432),
+    ssl: useSsl ? { rejectUnauthorized: false } : false
 });
 
-
-try {
-    const schema = await fs.readFile('./models/schema.sql', 'utf8');
+export async function ensureCoreSchema() {
+    const schema = await fs.readFile(path.join(__dirname, '../../models/schema.sql'), 'utf8');
     await pool.query(schema);
-    console.log('Esquema aplicado correctamente');
-  } catch (err) {
-    console.error('Error al aplicar esquema:', err.message);
-  }
+    console.log('Esquema core aplicado correctamente');
+}

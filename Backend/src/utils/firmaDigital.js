@@ -1,8 +1,8 @@
 import fs from "fs";
-import path from "path";
+import { fileURLToPath } from "url";
 import crypto from "crypto";
 
-const logoPath = path.resolve("./src/assets/logo-syspyme.png");
+const logoPath = fileURLToPath(new URL("../assets/logo-syspyme.png", import.meta.url));
 const imageBuffer = fs.readFileSync(logoPath);
 const hash = crypto.createHash("sha256").update(imageBuffer).digest("hex");
 export const getFirmaDigital = () => hash;

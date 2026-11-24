@@ -3,18 +3,18 @@ import { sendVerificationEmail } from '../utils/mailUtils.js';
 import { hashPassword, checkPassword } from '../utils/hashUtils.js';
 import {
     createTempUsuario, findTempUsuarioByCorreo, deleteTempUsuario,
-    createUsuario, findUsuarioByCorreo, updateUsuarioCodigo,
+    createUsuario, countUsuarios, findUsuarioByCorreo, updateUsuarioCodigo,
     findUsuarioByCorreoOHandle, updateTempUsuarioCodigo, findUsuarioByNombre, findTempUsuarioByNombre, findUsuarioByHandle, findTempUsuarioByHandle
 } from '../repositories/user/userRepository.js';
 import {
     createTempEmpresa, findTempEmpresaByCorreo, deleteTempEmpresa,
-    createEmpresa, findEmpresaByCorreo, findEmpresaByNombre, updateTempEmpresaCodigo, findTempEmpresaByNombre
+    createEmpresa, deleteEmpresa, findEmpresaByCorreo, findEmpresaByNombre,
+    updateTempEmpresaCodigo, findTempEmpresaByNombre
 } from '../repositories/enterprise/companyRepository.js';
-import { createDataBase } from '../config/createDataBase.js';
-import { getPool } from '../config/secretManagment.js'
+import { provisionTenantDatabase, getTenantPool, normalizeDbName } from '../config/tenantDb.js';
 
 const generateCode = () => Math.floor(100000 + Math.random() * 900000);
-const CODE_EXPIRATION_MINUTES = 15;
+const CODE_EXPIRATION_MINUTES = Number(process.env.CODE_EXPIRATION_MINUTES || 15);
 
 const resendVerification = async (correo, tipo, updateFn, pool) => {
     const newCode = generateCode();
@@ -33,7 +33,6 @@ const isExpired = (created_at) => {
 };
 
 export const registerEmpresa = async ({ nombre, nit, correo, password }) => {
-    console.log('Register Empresa:', { nombre, nit, correo, password });
     if ((await findEmpresaByCorreo(correo)).rowCount) throw new Error('EMPRESA_ALREADY_EXISTS');
     if ((await findEmpresaByNombre(nombre)).rowCount) throw new Error('EMPRESA_ALREADY_EXISTS');
     if ((await findTempEmpresaByCorreo(correo)).rowCount) throw new Error('PENDING_VERIFICATION');
@@ -68,7 +67,8 @@ export const registerUsuario = async ({ pool, userId, empresaNombre, nombre, cor
             nombre,
             correo,
             handle,
-            password: hashed
+            password: hashed,
+            rol: 'empleado'
         });
 
         return {
@@ -124,25 +124,42 @@ export const verifyAccount = async ({ pool, empresaNombre, correo, tipo, codigo 
     if (temp.codigo_verificacion !== parseInt(codigo)) throw new Error('INVALID_CODE');
 
     if (isEmpresa) {
-        const result = await createEmpresa({ nombre: temp.nombre, nit: temp.nit, correo, password: temp.password });
-        await deleteTempEmpresa(correo);
+        const dbName = normalizeDbName(temp.nombre);
+        const result = await createEmpresa({
+            nombre: temp.nombre,
+            nit: temp.nit,
+            correo,
+            password: temp.password,
+            db_name: dbName
+        });
 
         const empresaNombre = result.rows[0].nombre;
+        try {
+            await provisionTenantDatabase(dbName);
+        } catch (err) {
+            await deleteEmpresa(empresaNombre).catch(() => {});
+            throw err;
+        }
+
+        await deleteTempEmpresa(correo);
         const finalToken = generateToken({ isAdmin: true, created: true, correo, empresaNombre }, '1d');
-        await createDataBase(empresaNombre);
         return { message: 'Registro exitoso', token: finalToken };
     } else {
+        const totalUsuarios = await countUsuarios(pool);
+        const rol = Number(totalUsuarios.rows[0].total) === 0 ? 'admin' : 'empleado';
+
         const result = await createUsuario(pool, {
             nombre: temp.nombre,
             correo,
             handle: temp.handle,
-            password: temp.password
+            password: temp.password,
+            rol
         });
 
         await deleteTempUsuario(pool, correo);
 
         const userId = result.rows[0].id;
-        const isAdmin = userId === 1;
+        const isAdmin = result.rows[0].rol === 'admin';
 
         const finalToken = generateToken({ correo, userId, isAdmin, created: true, empresaNombre }, '1d');
         return { message: 'Registro exitoso', token: finalToken };
@@ -154,7 +171,7 @@ export const loginUsuario = async ({ empresa, empresaPassword, usuario, password
     if (!empresaResult.rowCount) throw new Error('COMPANY_NOT_FOUND');
     const empresaData = empresaResult.rows[0];
 
-    const pool = await getPool(empresa);
+    const pool = await getTenantPool(empresa);
 
     const empresaValid = await checkPassword(empresaPassword, empresaData.password);
     if (!empresaValid) throw new Error('INVALID_COMPANY_CREDENTIALS');
@@ -186,7 +203,7 @@ export const verifyLoginUsuario = async ({ pool, empresaNombre, correo, codigo }
     if (usuarioData.codigo_verificacion !== parseInt(codigo))
         throw new Error('INVALID_CODE');
 
-    const isAdmin = usuarioData.id === 1;
+    const isAdmin = usuarioData.rol === 'admin';
     const finalToken = generateToken({ correo, userId: usuarioData.id, isAdmin, created: true, empresaNombre }, '1d');
 
     return { message: 'Login exitoso', token: finalToken };

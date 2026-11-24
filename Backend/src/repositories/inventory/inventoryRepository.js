@@ -18,14 +18,13 @@ export const findProductByCodeExcept = (pool, code, idToExclude) => {
     );
 };
 
-export const findProductByIdOrCode = (pool, value) => {
-    const isNumeric = /^\d+$/.test(value);
-
-    if (isNumeric) {
-        return pool.query("SELECT * FROM productos WHERE id = $1", [Number(value)]);
+export const findProductByIdOrCode = async (pool, value) => {
+    const byCode = await pool.query("SELECT * FROM productos WHERE codigo = $1", [value]);
+    if (byCode.rowCount > 0 || !/^\d+$/.test(value)) {
+        return byCode;
     }
 
-    return pool.query("SELECT * FROM productos WHERE codigo = $1", [value]);
+    return pool.query("SELECT * FROM productos WHERE id = $1", [Number(value)]);
 };
 
 export const findProductFromInventory = (pool, productId) => {
@@ -108,6 +107,14 @@ export const deleteFromInventoryById = (pool, id) => {
         "DELETE FROM inventario WHERE id = $1",
         [id]
     );
+};
+
+export const deleteProductById = (pool, productId) => {
+    return pool.query("DELETE FROM productos WHERE id = $1", [productId]);
+};
+
+export const productHasSales = (pool, productId) => {
+    return pool.query("SELECT 1 FROM detalles_factura WHERE producto_id = $1 LIMIT 1", [productId]);
 };
 
 
