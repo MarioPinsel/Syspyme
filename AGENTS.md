@@ -1,8 +1,8 @@
 # AGENTS.md
 
-Syspyme: facturador POS educativo para mipymes colombianas. Dos apps Node independientes, sin workspace raíz: `Backend/` (API Express 5, ESM) y `Frontend/` (React 19 + Vite 7). Ejecuta los comandos dentro de cada carpeta; no hay `package.json` funcional en la raíz.
+Syspyme: facturador POS educativo para mipymes colombianas. Hay tres piezas independientes: `Backend/` (API Express 5 original), `BackendSpring/` (nueva API Spring Boot 4 / Java 25) y `Frontend/` (React 19 + TypeScript + Vite 7). Durante la Fase 2, Node y Spring conviven para comparar paridad.
 
-Contexto de proyecto y acuerdos: `docs/contexto-proyecto-syspyme.md`. `docs/arquitectura-syspyme.md` describe la arquitectura actual y una evolución **planeada** (Spring Boot, TypeScript, OCI); no asumas que esas piezas ya existen. Docker está **pendiente** para una fase posterior.
+Contexto de proyecto y acuerdos: `docs/contexto-proyecto-syspyme.md`. `docs/arquitectura-syspyme.md` describe la arquitectura actual y la evolución objetivo (OCI y Smart City). TypeScript ya está completo y Spring Boot está en curso en `BackendSpring/`; Docker sigue pendiente.
 
 ## Puesta en marcha local
 
@@ -35,6 +35,12 @@ Backend (desde `Backend/`):
 - `npm test` — suite de contrato con `node:test`; levanta su propio servidor en un puerto efímero y crea/limpia empresas de prueba.
 - `npm run smoke` — recorrido end-to-end contra un backend ya levantado.
 - No hay lint ni typecheck de backend.
+
+Backend Spring (desde `BackendSpring/`):
+- `./mvnw spring-boot:run` — API en `PORT` (default 8080).
+- `./mvnw test` — pruebas de contexto y contrato completo contra PostgreSQL local.
+- `./mvnw -q -DskipTests package` — empaqueta el JAR.
+- Requiere Java 25 y el mismo PostgreSQL local; usa las mismas variables `DB_*`, `JWT_SECRET`, `MAIL_*`.
 
 Frontend (desde `Frontend/`):
 - `npm run dev`, `npm run lint`, `npm run typecheck`, `npm run build`.

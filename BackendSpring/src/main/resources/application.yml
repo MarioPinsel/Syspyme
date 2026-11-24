@@ -1,0 +1,50 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  config:
+    import: optional:file:.env[.properties]
+  application:
+    name: syspyme-backend
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:127.0.0.1}:${DB_PORT:5432}/${DB_NAME:syspyme_core}
+    username: ${DB_USER:syspyme}
+    password: ${DB_PASSWORD:syspyme}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 1
+  mail:
+    host: ${SMTP_HOST:127.0.0.1}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USER:}
+    password: ${SMTP_PASS:}
+    properties:
+      mail.smtp.auth: ${SMTP_AUTH:false}
+      mail.smtp.starttls.enable: false
+  jackson:
+    default-property-inclusion: non_null
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:dev-secret-syspyme-cambia-esto-1234567890}
+    expiration-minutes: ${JWT_EXPIRATION_MINUTES:1440}
+  code:
+    expiration-minutes: ${CODE_EXPIRATION_MINUTES:15}
+  mail:
+    transport: ${MAIL_TRANSPORT:console}
+    from: ${MAIL_FROM:SysPyME <no-reply@syspyme.local>}
+  cors:
+    origins: ${CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  db:
+    admin-database: ${DB_ADMIN_DB:postgres}
+    ssl: ${DB_SSL:false}
+  tenant:
+    schema-location: classpath:db/schema-companies.sql
+  core:
+    schema-location: classpath:db/schema.sql
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

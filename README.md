@@ -39,7 +39,8 @@ cd Frontend && npm run lint && npm run build
 
 ## Estructura
 
-- `Backend/` — API Express 5, PostgreSQL, multiempresa con una BD por empresa.
+- `Backend/` — API Express 5 original, PostgreSQL, multiempresa con una BD por empresa.
+- `BackendSpring/` — nueva API Spring Boot 4 (Java 25), con paridad funcional del flujo principal.
 - `Frontend/` — React 19 + TypeScript + Vite 7.
 - `docs/` — contexto del proyecto y arquitectura.
 - `docs/legacy/azure-workflows/` — workflows de Azure desactivados.
@@ -48,7 +49,7 @@ cd Frontend && npm run lint && npm run build
 
 1. **Local y sin Azure** — completado.
 2. **Frontend JavaScript → TypeScript** — completado (typecheck, lint y build en verde).
-3. Backend Node/Express → Spring Boot.
+3. **Backend Node/Express → Spring Boot** — en curso (`BackendSpring/` ya cubre el flujo principal).
 4. Despliegue en OCI.
 5. Smart City (prototipo con Leaflet/OpenStreetMap y datos simulados).
 6. Docker (se hará cuando el proyecto esté estable, antes de OCI).
