@@ -1,42 +1,41 @@
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { isAxiosError } from "axios";
 import Cookies from "js-cookie";
 import api from "../../config/axios";
 import "../../styles/Layouts/Auth.css";
 import { useState } from "react";
 import { AiOutlineEye, AiOutlineEyeInvisible } from "react-icons/ai";
+import type { ApiMessage } from "../../types/api";
+import type { UserFormValues } from "../../types/forms";
+import { getApiErrorMessage } from "../../utils/errors";
 
 export default function RegisterView() {
-
-  
     const [showPassword, setShowPassword] = useState(false);
-
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const initialValues = {
+    const initialValues: UserFormValues = {
         nombre: "",
         correo: "",
         handle: "",
         password: "",
     };
 
-    const { register, handleSubmit, formState: { errors } } = useForm({
+    const { register, handleSubmit, formState: { errors } } = useForm<UserFormValues>({
         defaultValues: initialValues,
     });
 
-    const handleRegister = async (formData) => {
+    const handleRegister = async (formData: UserFormValues) => {
         setIsSubmitting(true);
-           const normalizedData = {
-            nombre: formData.nombre.trim().toLowerCase(),             
-            correo: formData.correo.trim().toLowerCase(), 
-            handle: formData.handle.trim().toLowerCase(), 
+        const normalizedData = {
+            nombre: formData.nombre.trim().toLowerCase(),
+            correo: formData.correo.trim().toLowerCase(),
+            handle: formData.handle.trim().toLowerCase(),
             password: formData.password.trim(),
         };
         try {
-            const token = Cookies.get("token")
+            const token = Cookies.get("token");
 
-            const { data } = await api.post(
+            const { data } = await api.post<ApiMessage>(
                 "/auth/registerUser",
                 normalizedData,
                 {
@@ -46,26 +45,12 @@ export default function RegisterView() {
                 }
             );
 
-            toast.success(data.message);
+            toast.success(data.message || "Empleado registrado");
         } catch (error) {
-            if (isAxiosError(error) && error.response) {
-
-                if (error.response.data.errors) {
-                    toast.error(error.response.data.errors[0].msg);
-                    setIsSubmitting(false);
-                    return;
-                }
-
-                if (error.response.data.error) {
-                    toast.error(error.response.data.error);
-                    setIsSubmitting(false);
-                    return;
-                }
-            }
+            toast.error(getApiErrorMessage(error, "Error registrando el empleado"));
         } finally {
             setIsSubmitting(false);
         }
-
     };
 
     return (
@@ -112,26 +97,24 @@ export default function RegisterView() {
 
                     <label>Contraseña del empleado</label>
 
-                    
                     <div className="password-field">
                         <input
-                            type={showPassword ? "text" : "password"} 
+                            type={showPassword ? "text" : "password"}
                             {...register("password", {
                                 required: "La contraseña del empleado es obligatoria",
                             })}
                             placeholder="********"
                         />
 
-                      
                         <button
                             type="button"
                             className="toggle-password"
-                            onClick={() => setShowPassword(!showPassword)} 
+                            onClick={() => setShowPassword(!showPassword)}
                         >
                             {showPassword ? (
-                                <AiOutlineEyeInvisible /> 
+                                <AiOutlineEyeInvisible />
                             ) : (
-                                <AiOutlineEye /> 
+                                <AiOutlineEye />
                             )}
                         </button>
                     </div>
@@ -140,7 +123,9 @@ export default function RegisterView() {
                         <p className="error-message">{errors.password.message}</p>
                     )}
 
-                    <button type="submit">Registrar</button>
+                    <button type="submit" disabled={isSubmitting}>
+                        {isSubmitting ? "Registrando..." : "Registrar"}
+                    </button>
                 </form>
             </div>
         </div>

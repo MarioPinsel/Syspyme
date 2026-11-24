@@ -1,37 +1,37 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Common from './layouts/Common.jsx';
-import Main from './layouts/main.jsx';
+import Common from './layouts/Common';
+import Main from './layouts/main';
 
-import LoginView from './views/Auth/LoginView.jsx';
-import RegisterView from './views/Auth/RegisterView.jsx';
-import RegisterVerify from './views/Auth/RegisterVerify.jsx';
+import LoginView from './views/Auth/LoginView';
+import RegisterView from './views/Auth/RegisterView';
+import RegisterVerify from './views/Auth/RegisterVerify';
 import CompanyRegisterView from './views/Auth/CompanyRegisterView';
-import CompanyRegisterVerify from './views/Auth/CompanyRegisterVerify.jsx';
+import CompanyRegisterVerify from './views/Auth/CompanyRegisterVerify';
 import Homepage from './views/Homepage';
-import LoginVerify from './views/Auth/LoginVerify.jsx';
-import EmployeeDashboard from "./views/Admin/EmployeeDashboardView.jsx";
+import LoginVerify from './views/Auth/LoginVerify';
+import EmployeeDashboard from "./views/Admin/EmployeeDashboardView";
 
-import Inventory from "./views/Inventory/Inventory.jsx";
-import CreateProductView from "./views/Inventory/CreateProduct.jsx";
-import ActualizarProduct from "./views/Inventory/ActualizarProducto.jsx";
-import CreateSale from "./views/Sales/CreateSale.jsx";
-import RegisterClient from "./views/Sales/RegisterClient.jsx";
-import Dashboard from "./views/Admin/DashboardView.jsx";
-import BorrarProducto from "./views/Inventory/BorrarProducto.jsx";
-import AgregarProducto from "./views/Inventory/AgregarProducto.jsx";
-import RegistrarEmpleado from "./views/Admin/RegisterEmployee.jsx";
-import BuscarFactura from "./views/Sales/BuscarFactura.jsx";
+import Inventory from "./views/Inventory/Inventory";
+import CreateProductView from "./views/Inventory/CreateProduct";
+import ActualizarProduct from "./views/Inventory/ActualizarProducto";
+import CreateSale from "./views/Sales/CreateSale";
+import RegisterClient from "./views/Sales/RegisterClient";
+import Dashboard from "./views/Admin/DashboardView";
+import BorrarProducto from "./views/Inventory/BorrarProducto";
+import AgregarProducto from "./views/Inventory/AgregarProducto";
+import RegistrarEmpleado from "./views/Admin/RegisterEmployee";
+import BuscarFactura from "./views/Sales/BuscarFactura";
 
-import RequireAuth from "./components/RequireAuth.jsx";
+import RequireAuth from "./components/RequireAuth";
 
-import NotFound from "./components/NotFound.jsx"; 
+import NotFound from "./components/NotFound";
 
 export default function Router() {
   return (
     <BrowserRouter>
       <Routes>
 
-     
+
         <Route path="/" element={<Main />}>
           <Route index element={<Homepage />} />
         </Route>
@@ -60,7 +60,7 @@ export default function Router() {
           </Route>
         </Route>
 
-   
+
         <Route element={<RequireAuth allowedRoles={["employee", "admin"]} />}>
           <Route path="/sales" element={<Common />}>
             <Route path="create-sale" element={<CreateSale />} />
@@ -69,7 +69,7 @@ export default function Router() {
           </Route>
         </Route>
 
-      
+
         <Route element={<RequireAuth allowedRoles={["employee"]} />}>
           <Route path="/employee" element={<Common />}>
             <Route index element={<EmployeeDashboard />} />
@@ -77,7 +77,7 @@ export default function Router() {
         </Route>
 
           <Route path="*" element={<NotFound />} />
-    
+
 
       </Routes>
     </BrowserRouter>

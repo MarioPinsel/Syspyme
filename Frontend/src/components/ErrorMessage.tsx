@@ -1,4 +1,6 @@
-export default function ErrorMessage({ children }) {
+import type { ReactNode } from "react";
+
+export default function ErrorMessage({ children }: { children: ReactNode }) {
   return (
     <div style={{
       color: '#b00020',

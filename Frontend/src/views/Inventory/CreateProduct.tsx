@@ -3,92 +3,58 @@ import { toast } from "sonner";
 import Cookies from "js-cookie";
 import api from "../../config/axios";
 import { useNavigate } from "react-router-dom";
-import "../../styles/Inventory/CreateProduct.css"
+import "../../styles/Inventory/CreateProduct.css";
 import { useState } from "react";
-import { isAxiosError } from "axios";
+import type { ApiMessage, CreateProductPayload } from "../../types/api";
+import type { ProductFormValues } from "../../types/forms";
+import { getApiErrorMessage } from "../../utils/errors";
 
 export default function CreateProductView() {
   const navigate = useNavigate();
-  const [isSubmitting, setIsSubmitting] = useState(false); 
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const initialValues = {
+  const initialValues: ProductFormValues = {
     type: "",
-    description: "",
-    unitPrice: "",
-    quantity: "",
+    description: { texto: "" },
+    unitPrice: 0,
+    quantity: 0,
     code: ""
   };
 
-  const { register, handleSubmit, formState: { errors } } = useForm({
+  const { register, handleSubmit, formState: { errors } } = useForm<ProductFormValues>({
     defaultValues: initialValues,
   });
 
-const handleCreate = async (formData) => {
-  if (isSubmitting) return;
-  setIsSubmitting(true);
+  const handleCreate = async (formData: ProductFormValues) => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
 
-  const finalData = {
-    ...formData,
-    description: {
-      texto: formData.description?.texto || ""
+    const finalData: CreateProductPayload = {
+      ...formData,
+      description: {
+        texto: formData.description.texto || ""
+      }
+    };
+
+    try {
+      const token = Cookies.get("token");
+
+      const { data } = await api.post<ApiMessage>(
+        "/inventory/createProduct",
+        finalData,
+        {
+          headers: { Authorization: `Bearer ${token}` }
+        }
+      );
+
+      toast.success(data.message || "Operación exitosa");
+      navigate("/inventory/");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Error inesperado"));
+    } finally {
+      setIsSubmitting(false);
     }
   };
-
-  try {
-    const token = Cookies.get("token");
-
-    const { data } = await api.post(
-      "/inventory/createProduct",
-      finalData,
-      {
-        headers: { Authorization: `Bearer ${token}` }
-      }
-    );
-
-  
-    const newToken = data?.token;
-    if (newToken) {
-      Cookies.set("token", newToken, {
-        expires: 1 / 96,
-        path: "/auth",
-        secure: true,
-        sameSite: "lax",
-      });
-    }
-
-    toast.success(data.message || "Operación exitosa");
-    navigate("/inventory/");
-
- } catch (error) {
-
-  if (isAxiosError(error) && error.response) {
-    const res = error.response.data;
-
-   
-    if (res.errors) {
-      toast.error(res.errors[0].msg);
-    }
-
-  
-    else if (res.message) {
-      toast.error(res.message);
-    }
-
-    else if (res.error) {
-      toast.error(res.error);
-    }
-
-    else {
-      toast.error("Error inesperado");
-    }
-  } else {
-    toast.error("Error inesperado");
-  }
-
-} finally {
-  setIsSubmitting(false);  
-}
-}
 
   return (
     <main className="page">
@@ -138,7 +104,7 @@ const handleCreate = async (formData) => {
                 {...register("unitPrice", {
                   required: "El precio es obligatorio",
                   valueAsNumber: true,
-                  min: { value: 51, message: "Debe ser mayor a 50" },
+                  min: { value: 1, message: "Debe ser mayor a 0" },
                 })}
                 type="number"
                 min="0"
@@ -187,7 +153,6 @@ const handleCreate = async (formData) => {
 
           <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
             {isSubmitting ? <span className="loader"></span> : "Guardar producto"}
-
           </button>
         </div>
       </form>

@@ -1,12 +1,14 @@
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { isAxiosError } from "axios";
 import Cookies from "js-cookie";
 import api from "../../config/axios";
 import { useNavigate, Link } from "react-router-dom";
 import "../../styles/Layouts/Auth.css";
 import { useState } from "react";
 import { AiOutlineEye, AiOutlineEyeInvisible } from "react-icons/ai";
+import type { AuthResponse } from "../../types/api";
+import type { LoginFormValues } from "../../types/forms";
+import { getApiErrorMessage } from "../../utils/errors";
 
 export default function LoginView() {
   const navigate = useNavigate();
@@ -14,36 +16,36 @@ export default function LoginView() {
   const [showEmpresaPassword, setShowEmpresaPassword] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  const initialValues = {
+  const initialValues: LoginFormValues = {
     empresa: "",
     empresaPassword: "",
     usuario: "",
     password: "",
   };
 
-  const { register, handleSubmit, formState: { errors } } = useForm({
+  const { register, handleSubmit, formState: { errors } } = useForm<LoginFormValues>({
     defaultValues: initialValues,
   });
 
-  const handleLogin = async (formData) => {
+  const handleLogin = async (formData: LoginFormValues) => {
     setLoading(true);
 
-    const normalizedData = {
+    const normalizedData: LoginFormValues = {
       empresa: formData.empresa.trim().toLowerCase(),
-      empresaPassword: formData.empresaPassword.trim(), 
+      empresaPassword: formData.empresaPassword.trim(),
       usuario: formData.usuario.trim().toLowerCase(),
       password: formData.password.trim(),
     };
     try {
-      const { data } = await api.post('/auth/login', normalizedData);
+      const { data } = await api.post<AuthResponse>('/auth/login', normalizedData);
       const token = data.token;
 
       const expiration = new Date(new Date().getTime() + 15 * 60 * 1000);
 
       Cookies.set("token", token, {
         expires: expiration,
-        path: "/auth",
-        secure: true,
+        path: "/",
+        secure: window.location.protocol === "https:",
         sameSite: "lax"
       });
 
@@ -51,18 +53,7 @@ export default function LoginView() {
       navigate("/auth/loginVerify");
       window.location.reload();
     } catch (error) {
-      if (isAxiosError(error) && error.response) {
-
-        if (error.response.data.errors) {
-          toast.error(error.response.data.errors[0].msg);
-          return;
-        }
-
-        if (error.response.data.error) {
-          toast.error(error.response.data.error);
-          return;
-        }
-      }
+      toast.error(getApiErrorMessage(error, "Error iniciando sesión"));
     } finally {
       setLoading(false);
     }
@@ -89,7 +80,6 @@ export default function LoginView() {
 
           <label>Contraseña de la Empresa</label>
 
-       
           <div className="password-field">
             <input
               type={showEmpresaPassword ? "text" : "password"}
@@ -99,7 +89,6 @@ export default function LoginView() {
               placeholder="********"
             />
 
-        
             <button
               type="button"
               className="toggle-password"
@@ -127,17 +116,15 @@ export default function LoginView() {
 
           <label>Contraseña del Usuario</label>
 
-          
           <div className="password-field">
             <input
-              type={showPassword ? "text" : "password"} 
+              type={showPassword ? "text" : "password"}
               {...register("password", {
                 required: "La contraseña del usuario es obligatoria",
               })}
               placeholder="********"
             />
 
-            
             <button
               type="button"
               className="toggle-password"
@@ -150,7 +137,6 @@ export default function LoginView() {
           {errors.password && (
             <p className="error-message">{errors.password.message}</p>
           )}
-
 
           <button type="submit" disabled={loading} className={loading ? "loading" : ""}>
             {loading ? (

@@ -3,37 +3,42 @@ import Cookies from "js-cookie";
 import api from "../../config/axios";
 import { toast } from "sonner";
 import "../../styles/Sales/CreateSale.css";
+import type { CreateSalePayload, CreateSaleResponse, SaleItem } from "../../types/api";
+import { getApiErrorMessage } from "../../utils/errors";
 
 export default function CrearVenta() {
   const [clienteId, setClienteId] = useState("");
-  const [producto, setProducto] = useState("");
   const [codigo, setCodigo] = useState("");
   const [cantidad, setCantidad] = useState("");
   const [metodoPago, setMetodoPago] = useState("");
   const [tipoPago, setTipoPago] = useState("");
   const [cuotas, setCuotas] = useState("");
 
-  const [items, setItems] = useState([]);
+  const [items, setItems] = useState<SaleItem[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleAddProduct = () => {
-    if (!codigo.trim()) return toast.error("Debes ingresar el código del producto");
-    if (!cantidad || Number(cantidad) <= 0)
-      return toast.error("La cantidad debe ser mayor a cero");
+    if (!codigo.trim()) {
+      toast.error("Debes ingresar el código del producto");
+      return;
+    }
+    if (!cantidad || Number(cantidad) <= 0) {
+      toast.error("La cantidad debe ser mayor a cero");
+      return;
+    }
 
-    const newItem = {
+    const newItem: SaleItem = {
       code: codigo.trim(),
       quantity: Number(cantidad.trim()),
     };
 
     setItems([...items, newItem]);
 
-    setProducto("");
     setCodigo("");
     setCantidad("");
   };
 
-  const handleRemoveProduct = (index) => {
+  const handleRemoveProduct = (index: number) => {
     const newItems = items.filter((_, i) => i !== index);
     setItems(newItems);
     toast.success("Producto eliminado");
@@ -43,7 +48,6 @@ export default function CrearVenta() {
     if (isSubmitting) return;
     setIsSubmitting(true);
 
-  
     if (!clienteId.trim()) {
       toast.error("Debes ingresar el documento del cliente");
       setIsSubmitting(false);
@@ -80,10 +84,9 @@ export default function CrearVenta() {
       return;
     }
 
-  
     const token = Cookies.get("token");
 
-    const body = {
+    const body: CreateSalePayload = {
       document: clienteId.trim(),
       items,
       paymentMethod: metodoPago.toUpperCase(),
@@ -92,7 +95,7 @@ export default function CrearVenta() {
     };
 
     try {
-      const { data } = await api.post("/sales/createSale", body, {
+      const { data } = await api.post<CreateSaleResponse>("/sales/createSale", body, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -105,17 +108,13 @@ export default function CrearVenta() {
 
       toast.success(data.message || "Venta realizada con éxito");
 
-   
       setItems([]);
       setClienteId("");
       setMetodoPago("");
       setTipoPago("");
       setCuotas("");
     } catch (error) {
-      const backendMsg =
-        error.response?.data?.message || "Error creando la venta";
-
-      toast.error(backendMsg);
+      toast.error(getApiErrorMessage(error, "Error creando la venta"));
     } finally {
       setIsSubmitting(false);
     }

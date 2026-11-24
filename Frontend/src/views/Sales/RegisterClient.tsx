@@ -1,15 +1,14 @@
-
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { isAxiosError } from "axios";
 import Cookies from "js-cookie";
 import api from "../../config/axios";
 import "../../styles/Sales/RegisterClient.css";
 import { useNavigate } from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
 import { useState } from "react";
-
-
+import type { ApiMessage, JwtPayload } from "../../types/api";
+import type { CustomerFormValues } from "../../types/forms";
+import { getApiErrorMessage } from "../../utils/errors";
 
 export default function RegisterClient() {
   const navigate = useNavigate();
@@ -18,7 +17,7 @@ export default function RegisterClient() {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm({
+  } = useForm<CustomerFormValues>({
     defaultValues: {
       name: "",
       document: "",
@@ -27,61 +26,46 @@ export default function RegisterClient() {
     },
   });
 
-  const handleRegisterClient = async (formData) => {
+  const handleRegisterClient = async (formData: CustomerFormValues) => {
     if (isSubmitting) return;
     setIsSubmitting(true);
 
-      const normalizedData = {
-    name: formData.name.trim().toLowerCase(),
-    email: formData.email.trim().toLowerCase(),
-    document: formData.document.trim(),
-    phone: formData.phone.trim(),
-  };
-
+    const normalizedData = {
+      name: formData.name.trim().toLowerCase(),
+      email: formData.email.trim().toLowerCase(),
+      document: formData.document.trim(),
+      phone: formData.phone.trim(),
+    };
 
     try {
-      const token = Cookies.get("token")
-      const { role } = jwtDecode(token);
+      const token = Cookies.get("token");
+      if (!token) {
+        throw new Error("No se encontró la sesión");
+      }
 
-      const { data } = await api.post("/customers/createCustomer", normalizedData, {
+      const decoded = jwtDecode<JwtPayload>(token);
+
+      const { data } = await api.post<ApiMessage>("/customers/createCustomer", normalizedData, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
       });
 
       toast.success(data.message);
-          if (role === "admin") {
-      navigate("/dashboard");
-    } else if (role === "employee") {
-      navigate("/employee");
-    }
-   } catch (error) {
-  let backendMessage = "Error registrando cliente";
-
-  if (isAxiosError(error) && error.response) {
-    const data = error.response.data;
-
-    if (typeof data === "string") {
-      backendMessage = data;
-    } else if (data?.message) {
-      backendMessage = data.message;
-    } else if (data?.error) {
-      backendMessage = data.error;
-    }
-  }
-
-  toast.error(backendMessage);
-} finally {
+      navigate(decoded.isAdmin ? "/dashboard" : "/employee");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Error registrando cliente"));
+    } finally {
       setIsSubmitting(false);
+    }
   };
-}
+
   return (
     <div className="cliente-container">
       <h2 className="titulo">Registrar Cliente</h2>
 
       <form className="cliente-form" onSubmit={handleSubmit(handleRegisterClient)}>
 
-      
         <div className="campo">
           <label htmlFor="name">Nombre Completo:</label>
           <input
@@ -117,7 +101,6 @@ export default function RegisterClient() {
           )}
         </div>
 
-
         <div className="campo">
           <label htmlFor="email">Correo:</label>
           <input
@@ -137,7 +120,6 @@ export default function RegisterClient() {
           )}
         </div>
 
-     
         <div className="campo">
           <label htmlFor="phone">Celular:</label>
           <input

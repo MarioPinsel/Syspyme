@@ -1,34 +1,38 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import type { AxiosError } from "axios";
 import api from "../../config/axios";
 import Cookies from "js-cookie";
 import { Link } from "react-router-dom";
 import "../../styles/Inventory/InventoryForm.css";
+import type { ApiErrorBody, InventoryItem } from "../../types/api";
 
 export default function Inventory() {
     const [search, setSearch] = useState("");
-    const [inventory, setInventory] = useState([]);
-    const [filteredInventory, setFilteredInventory] = useState([]);
+    const [inventory, setInventory] = useState<InventoryItem[]>([]);
+    const [filteredInventory, setFilteredInventory] = useState<InventoryItem[]>([]);
 
-    // ✅ Formateador de precio con puntos de miles
-    const formatPrice = (value) => {
+    const formatPrice = (value: number | string) => {
         return new Intl.NumberFormat("es-CO", {
             minimumFractionDigits: 0
-        }).format(value);
+        }).format(Number(value));
     };
 
-    const getProducts = async () => {
+    const getProducts = async (): Promise<InventoryItem[]> => {
         const token = Cookies.get("token");
-        const { data } = await api.get("/inventory/getProducts", {
+        const { data } = await api.get<InventoryItem[]>("/inventory/getProducts", {
             headers: {
                 Authorization: `Bearer ${token}`,
             },
         });
 
-        return data.message ? [] : data;
+        return Array.isArray(data) ? data : [];
     };
 
-    const { data: items = [], isLoading, isError, error } = useQuery({
+    const { data: items = [], isLoading, isError, error } = useQuery<
+        InventoryItem[],
+        AxiosError<ApiErrorBody>
+    >({
         queryKey: ["products"],
         queryFn: getProducts,
     });
@@ -38,8 +42,7 @@ export default function Inventory() {
         setFilteredInventory(items);
     }, [items]);
 
-    // ✅ Búsqueda sin duplicar
-    const handleSearch = (value) => {
+    const handleSearch = (value: string) => {
         setSearch(value);
 
         if (!value.trim()) {
@@ -95,13 +98,13 @@ export default function Inventory() {
                 <tbody>
                     {isLoading ? (
                         <tr>
-                            <td colSpan="8" style={{ textAlign: "center", padding: "20px" }}>
+                            <td colSpan={8} style={{ textAlign: "center", padding: "20px" }}>
                                 Cargando productos...
                             </td>
                         </tr>
                     ) : isError ? (
                         <tr>
-                            <td colSpan="8" style={{ textAlign: "center", padding: "20px" }}>
+                            <td colSpan={8} style={{ textAlign: "center", padding: "20px" }}>
                                 {error.response?.data?.message || `Error: ${error.message}`}
                             </td>
                         </tr>
@@ -114,7 +117,6 @@ export default function Inventory() {
                                 <td>{item.product?.tipo ?? "-"}</td>
                                 <td>{item.product?.descripcion?.texto ?? "-"}</td>
 
-                                {/* ✅ Aquí se aplica el formato de precio */}
                                 <td>
                                     {item.product?.precioUnitario != null
                                         ? `$${formatPrice(item.product.precioUnitario)}`
@@ -134,7 +136,7 @@ export default function Inventory() {
                         ))
                     ) : (
                         <tr>
-                            <td colSpan="8" style={{ textAlign: "center", padding: "20px" }}>
+                            <td colSpan={8} style={{ textAlign: "center", padding: "20px" }}>
                                 No se encontraron resultados.
                             </td>
                         </tr>
@@ -144,4 +146,3 @@ export default function Inventory() {
         </div>
     );
 }
-

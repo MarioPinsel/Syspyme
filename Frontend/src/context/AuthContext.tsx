@@ -1,15 +1,16 @@
-import { createContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import Cookies from "js-cookie";
+import { AuthContext } from "./authContext";
+import type { AuthUser, Role } from "../types/api";
 
-export const AuthContext = createContext();
-
-export function AuthProvider({ children }) {
-    const [user, setUser] = useState(null);
+export function AuthProvider({ children }: { children: ReactNode }) {
+    const [user, setUser] = useState<AuthUser | null>(null);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         const token = Cookies.get("token");
-        const role = Cookies.get("role");
+        const role = Cookies.get("role") as Role | undefined;
 
         if (token && role) {
             setUser({ token, role });
@@ -18,7 +19,7 @@ export function AuthProvider({ children }) {
         setLoading(false);
     }, []);
 
-    const login = (token, role) => {
+    const login = (token: string, role: Role) => {
         Cookies.set("token", token);
         Cookies.set("role", role);
         setUser({ token, role });
@@ -36,4 +37,3 @@ export function AuthProvider({ children }) {
         </AuthContext.Provider>
     );
 }
-

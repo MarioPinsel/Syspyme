@@ -1,19 +1,21 @@
-
 import { useState, useRef } from "react";
+import type { ClipboardEvent, FormEvent, KeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import Cookies from "js-cookie";
 import { toast } from "sonner";
 import "../../styles/Layouts/Verify.css";
 import api from "../../config/axios";
 import { jwtDecode } from "jwt-decode";
+import type { AuthResponse, JwtPayload } from "../../types/api";
+import { getApiErrorMessage } from "../../utils/errors";
 
 export default function VerificationCode() {
-    const [code, setCode] = useState(Array(6).fill(""));
-    const inputsRef = useRef([]);
+    const [code, setCode] = useState<string[]>(Array(6).fill(""));
+    const inputsRef = useRef<Array<HTMLInputElement | null>>([]);
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
 
-    const handleChange = (value, index) => {
+    const handleChange = (value: string, index: number) => {
         if (value.length > 1) return;
 
         const newCode = [...code];
@@ -21,93 +23,80 @@ export default function VerificationCode() {
         setCode(newCode);
 
         if (value && index < 5) {
-            inputsRef.current[index + 1].focus();
+            inputsRef.current[index + 1]?.focus();
         }
     };
 
-    const handleKeyDown = (e, index) => {
+    const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>, index: number) => {
         if (e.key === "Backspace" && !code[index] && index > 0) {
-            inputsRef.current[index - 1].focus();
+            inputsRef.current[index - 1]?.focus();
         }
     };
 
-    const handlePaste = (e) => {
+    const handlePaste = (e: ClipboardEvent<HTMLDivElement>) => {
         const paste = e.clipboardData.getData("text").trim();
 
         if (paste.length === 6 && /^[0-9]+$/.test(paste)) {
-            const newCode = paste.split("");
-            setCode(newCode);
-
-            // Enfocar el último input
-            inputsRef.current[5].focus();
+            setCode(paste.split(""));
+            inputsRef.current[5]?.focus();
         }
 
         e.preventDefault();
     };
 
-    const handleVerify = async (e) => {
+    const handleVerify = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         setLoading(true);
 
         const fullCode = code.join("");
-
+        const token = Cookies.get("token");
 
         if (fullCode.length < 6) {
             toast.error("Debes ingresar el código completo de verificación");
+            setLoading(false);
             return;
         }
 
-        const token = Cookies.get("token");
-
         if (!token) {
             toast.error("No se encontró el token");
+            setLoading(false);
             return;
         }
 
         try {
-            const { data } = await api.post(
+            const { data } = await api.post<AuthResponse>(
                 "/auth/verify",
                 { codigo: fullCode },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
 
             const newToken = data?.token;
-
-            if (newToken) {
-                Cookies.set("token", newToken, {
-                    expires: 1,
-                    path: "/",
-                    secure: true,
-                    sameSite: "lax",
-                });
-
-                const decoded = jwtDecode(newToken);
-
-                Cookies.set("role", decoded.isAdmin ? "admin" : "employee", {
-                    expires: 1,
-                    path: "/",
-                    secure: true,
-                    sameSite: "lax",
-                });
+            if (!newToken) {
+                throw new Error("El servidor no devolvió un token");
             }
 
+            const decoded = jwtDecode<JwtPayload>(newToken);
+            Cookies.remove("token", { path: "/auth" });
+            Cookies.set("token", newToken, {
+                expires: 1,
+                path: "/",
+                secure: window.location.protocol === "https:",
+                sameSite: "lax",
+            });
+
+            Cookies.set("role", decoded.isAdmin ? "admin" : "employee", {
+                expires: 1,
+                path: "/",
+                secure: window.location.protocol === "https:",
+                sameSite: "lax",
+            });
+
             toast.success(data.message);
-            navigate("/dashboard/");
+            navigate(decoded.isAdmin ? "/dashboard/" : "/employee");
             window.location.reload();
-       } catch (error) {
-    console.error("❌ Error en la verificación:", error);
-
-    if (error.response?.data?.errors) {
-        return toast.error(error.response.data.errors[0].msg);
-    }
-
-    if (error.response?.data?.error) {
-        return toast.error(error.response.data.error);
-    }
-
-    // fallback genérico
-    return toast.error("Código incorrecto");
-}finally {
+        } catch (error) {
+            toast.error(getApiErrorMessage(error, "Código incorrecto"));
+        } finally {
             setLoading(false);
         }
     };
@@ -123,25 +112,22 @@ export default function VerificationCode() {
                 <form onSubmit={handleVerify}>
                     <label>Código de Verificación</label>
 
-                    <div
-                        className="verification-code"
-                        onPaste={handlePaste}
-                    >
+                    <div className="verification-code" onPaste={handlePaste}>
                         {code.map((digit, index) => (
                             <input
                                 key={index}
                                 type="text"
-                                maxLength="1"
+                                maxLength={1}
                                 className="code-input"
                                 value={digit}
-                                ref={(el) => (inputsRef.current[index] = el)}
+                                ref={(el) => { inputsRef.current[index] = el; }}
                                 onChange={(e) => handleChange(e.target.value, index)}
                                 onKeyDown={(e) => handleKeyDown(e, index)}
                             />
                         ))}
                     </div>
 
-                       <button type="submit" disabled={loading} className={loading ? "loading" : ""}>
+                    <button type="submit" disabled={loading} className={loading ? "loading" : ""}>
                         {loading ? (
                             <>
                                 <span className="spinner"></span> Verificando...

@@ -1,20 +1,22 @@
-
 import { useState, useRef } from "react";
+import type { ClipboardEvent, FormEvent, KeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import Cookies from "js-cookie";
 import { toast } from "sonner";
 import "../../styles/Layouts/Verify.css";
-import api from "../../config/axios.js";
+import api from "../../config/axios";
 import { jwtDecode } from "jwt-decode";
+import type { AuthResponse, JwtPayload } from "../../types/api";
+import { getApiErrorMessage } from "../../utils/errors";
 
 export default function VerificationCode() {
-  const [code, setCode] = useState(Array(6).fill(""));
-  const inputRefs = useRef([]);
+  const [code, setCode] = useState<string[]>(Array(6).fill(""));
+  const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const navigate = useNavigate();
 
-  const handleChange = (value, index) => {
+  const handleChange = (value: string, index: number) => {
     if (value.length > 1) return;
 
     const newCode = [...code];
@@ -22,17 +24,17 @@ export default function VerificationCode() {
     setCode(newCode);
 
     if (value && index < 5) {
-      inputRefs.current[index + 1].focus();
+      inputRefs.current[index + 1]?.focus();
     }
   };
 
-  const handleKeyDown = (e, index) => {
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>, index: number) => {
     if (e.key === "Backspace" && !code[index] && index > 0) {
-      inputRefs.current[index - 1].focus();
+      inputRefs.current[index - 1]?.focus();
     }
   };
 
-  const handlePaste = (e) => {
+  const handlePaste = (e: ClipboardEvent<HTMLInputElement>) => {
     const paste = e.clipboardData.getData("text").trim();
 
     if (/^\d{6}$/.test(paste)) {
@@ -41,14 +43,15 @@ export default function VerificationCode() {
       setCode(digits);
 
       digits.forEach((digit, i) => {
-        inputRefs.current[i].value = digit;
+        const input = inputRefs.current[i];
+        if (input) input.value = digit;
       });
 
-      inputRefs.current[5].focus();
+      inputRefs.current[5]?.focus();
     }
   };
 
-  const handleVerify = async (e) => {
+  const handleVerify = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsSubmitting(true);
 
@@ -57,16 +60,18 @@ export default function VerificationCode() {
 
     if (fullCode.length !== 6) {
       toast.error("Debes ingresar el código de verificación completo");
+      setIsSubmitting(false);
       return;
     }
 
     if (!token) {
-      console.error("No se encontró el token");
+      toast.error("No se encontró el token");
+      setIsSubmitting(false);
       return;
     }
 
     try {
-      const { data } = await api.post(
+      const { data } = await api.post<AuthResponse>(
         "/auth/verify-login",
         { codigo: fullCode },
         {
@@ -77,17 +82,19 @@ export default function VerificationCode() {
       );
 
       const newToken = data?.token;
-
-      if (newToken) {
-        Cookies.set("token", newToken, {
-          expires: 1,
-          path: "/",
-          secure: true,
-          sameSite: "lax",
-        });
+      if (!newToken) {
+        throw new Error("El servidor no devolvió un token");
       }
 
-      const decoded = jwtDecode(newToken);
+      Cookies.remove("token", { path: "/auth" });
+      Cookies.set("token", newToken, {
+        expires: 1,
+        path: "/",
+        secure: window.location.protocol === "https:",
+        sameSite: "lax",
+      });
+
+      const decoded = jwtDecode<JwtPayload>(newToken);
 
       Cookies.set("role", decoded.isAdmin ? "admin" : "employee");
 
@@ -99,24 +106,10 @@ export default function VerificationCode() {
         window.location.reload();
       }
     } catch (error) {
-
-  console.error("❌ Error en la verificación:", error);
-
-  if (error.response?.data?.errors) {
-    toast.error(error.response.data.errors[0].msg);
-    return;
-  }
-
-  if (error.response?.data?.error) {
-    toast.error(error.response.data.error);
-    return;
-  }
-
-  toast.error("Error en la verificación");
-}  finally {
-            setIsSubmitting(false);
-         }
-
+      toast.error(getApiErrorMessage(error, "Error en la verificación"));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -135,20 +128,20 @@ export default function VerificationCode() {
               <input
                 key={index}
                 type="text"
-                maxLength="1"
+                maxLength={1}
                 className="code-input"
                 value={digit}
                 onChange={(e) => handleChange(e.target.value, index)}
                 onKeyDown={(e) => handleKeyDown(e, index)}
                 onPaste={index === 0 ? handlePaste : undefined}
-                ref={(el) => (inputRefs.current[index] = el)}
+                ref={(el) => { inputRefs.current[index] = el; }}
               />
             ))}
           </div>
 
           <button type="submit" disabled={isSubmitting}>
-                        {isSubmitting ? <div className="spinner"></div> : "Verificar"}
-                    </button>
+            {isSubmitting ? <div className="spinner"></div> : "Verificar"}
+          </button>
         </form>
       </div>
     </div>

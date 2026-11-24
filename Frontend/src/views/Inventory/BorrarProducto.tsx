@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import Cookies from "js-cookie";
@@ -6,70 +5,59 @@ import api from "../../config/axios";
 import "../../styles/Inventory/ActualizarProducto.css";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
-
+import type { DeleteProductFormValues } from "../../types/forms";
+import { getApiErrorMessage } from "../../utils/errors";
 
 export default function EliminarProducto() {
-    const navigate = useNavigate()
+    const navigate = useNavigate();
 
-    const { register, handleSubmit, setValue } = useForm({
+    const { register, handleSubmit, setValue } = useForm<DeleteProductFormValues>({
         defaultValues: { metodo: "", id: "", codigo: "" },
     });
 
     const [metodo, setMetodo] = useState("");
     const [loading, setLoading] = useState(false);
+
     useEffect(() => {
         setValue("metodo", metodo);
     }, [metodo, setValue]);
 
-    const onSubmit = async (formData) => {
+    const onSubmit = async (formData: DeleteProductFormValues) => {
         if (loading) return;
         setLoading(true);
         const token = Cookies.get("token");
 
         if (!token) {
             toast.error("No hay token");
+            setLoading(false);
             return;
         }
 
         try {
             if (formData.metodo === "id") {
-                const body = { id: Number(formData.id) };
-
                 await api.delete("/inventory/deleteProducts", {
                     headers: { Authorization: `Bearer ${token}` },
-                    data: body,
+                    data: { id: Number(formData.id) },
                 });
 
                 toast.success("Producto eliminado por ID");
-                navigate("/inventory")
+                navigate("/inventory");
             }
 
             if (formData.metodo === "codigo") {
-                const body = { id: formData.codigo };
-
                 await api.delete("/inventory/deleteProducts", {
                     headers: { Authorization: `Bearer ${token}` },
-                    data: body,
+                    data: { id: formData.codigo },
                 });
 
                 toast.success("Producto eliminado por código");
-                navigate("/inventory")
+                navigate("/inventory");
             }
-
-        } catch (err) {
-            console.error("❌ Error delete:", err);
-
-            const backendError =
-                err.response?.data?.error ||
-                err.response?.data?.message ||
-                err.response?.data?.errors?.[0]?.msg;
-
-            toast.error(backendError || "Error eliminando el producto");
-
+        } catch (error) {
+            toast.error(getApiErrorMessage(error, "Error eliminando el producto"));
         } finally {
             setLoading(false);
         }
-
     };
 
     return (

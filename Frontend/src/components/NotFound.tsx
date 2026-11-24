@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
-import Header from "./HeaderSelector.jsx";
-import Footer from "../layouts/Footer.jsx";
+import Header from "./HeaderSelector";
+import Footer from "../layouts/Footer";
 import "../styles/Views/NotFound.css";
 
 export default function NotFound() {

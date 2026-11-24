@@ -4,24 +4,28 @@ import Cookies from "js-cookie";
 import api from "../../config/axios";
 import { toast } from "sonner";
 import "../../styles/Inventory/ActualizarProducto.css";
+import type { AddStockFormValues } from "../../types/forms";
+import { getApiErrorMessage } from "../../utils/errors";
 
 export default function AgregarProducto() {
-    const { register, handleSubmit, setValue } = useForm({
-        defaultValues: { metodo: "", id: "", code: "", quantity: "" },
+    const { register, handleSubmit, setValue } = useForm<AddStockFormValues>({
+        defaultValues: { metodo: "", id: "", code: "", cantidad: "" },
     });
 
     const [metodo, setMetodo] = useState("");
-     const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(false);
+
     useEffect(() => {
         setValue("metodo", metodo);
     }, [metodo, setValue]);
 
-    const onSubmit = async (formData) => {
+    const onSubmit = async (formData: AddStockFormValues) => {
         setLoading(true);
         const token = Cookies.get("token");
 
         if (!token) {
             toast.error("No se encontró token");
+            setLoading(false);
             return;
         }
 
@@ -31,26 +35,16 @@ export default function AgregarProducto() {
         };
 
         try {
-            console.log("JSON FINAL:", body);
-
             await api.post("/inventory/addProduct", body, {
                 headers: { Authorization: `Bearer ${token}` },
             });
 
             toast.success("Producto agregado correctamente");
-     } catch (err) {
-    console.error("Error:", err);
-
-    const backendError =
-        err.response?.data?.error ||
-        err.response?.data?.message;
-
-    toast.error(backendError || "Error agregando producto");
-} finally {
-        setLoading(false);     
-    }
-
-
+        } catch (error) {
+            toast.error(getApiErrorMessage(error, "Error agregando producto"));
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (

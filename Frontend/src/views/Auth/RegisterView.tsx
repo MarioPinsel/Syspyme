@@ -1,49 +1,50 @@
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { isAxiosError } from "axios";
 import Cookies from "js-cookie";
 import api from "../../config/axios";
 import "../../styles/Layouts/Auth.css";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { AiOutlineEye, AiOutlineEyeInvisible } from "react-icons/ai";
+import type { AuthResponse } from "../../types/api";
+import type { UserFormValues } from "../../types/forms";
+import { getApiErrorMessage } from "../../utils/errors";
 
 export default function RegisterView() {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  const initialValues = {
+  const initialValues: UserFormValues = {
     nombre: "",
     correo: "",
     handle: "",
     password: "",
   };
 
-  const passwordRegex =
-    /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[\W_]).{8,}$/;
+  const passwordRegex = /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[\W_]).{8,}$/;
 
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm({
+  } = useForm<UserFormValues>({
     defaultValues: initialValues,
   });
 
-  const handleRegister = async (formData) => {
+  const handleRegister = async (formData: UserFormValues) => {
     if (isLoading) return;
     setIsLoading(true);
     const normalizedData = {
       nombre: formData.nombre.trim().toLowerCase(),
       correo: formData.correo.trim().toLowerCase(),
       handle: formData.handle.trim().toLowerCase(),
-      password: formData.password.trim(),  
+      password: formData.password.trim(),
     };
     try {
       const token = Cookies.get("token");
 
-      const { data } = await api.post("/auth/registerUser", normalizedData, {
+      const { data } = await api.post<Partial<AuthResponse>>("/auth/registerUser", normalizedData, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -54,35 +55,18 @@ export default function RegisterView() {
       if (newToken) {
         Cookies.set("token", newToken, {
           expires: 1 / 96,
-          path: "/auth",
-          secure: true,
+          path: "/",
+          secure: window.location.protocol === "https:",
           sameSite: "lax",
         });
       }
 
-      toast.success(data.message);
+      toast.success(data.message || "Usuario registrado");
       navigate("/auth/registerVerify");
       window.location.reload();
-
     } catch (error) {
-      if (isAxiosError(error) && error.response) {
-
-        // 🟣 express-validator
-        if (error.response.data.errors) {
-          toast.error(error.response.data.errors[0].msg);
-          return;
-        }
-
-        // 🟢 backend (controladores)
-        if (error.response.data.error) {
-          toast.error(error.response.data.error);
-          return;
-        }
-      }
-
-      toast.error("Error registrando el usuario");
-    }
-    finally {
+      toast.error(getApiErrorMessage(error, "Error registrando el usuario"));
+    } finally {
       setIsLoading(false);
     }
   };
@@ -137,11 +121,9 @@ export default function RegisterView() {
 
           <label>Contraseña del Administrador</label>
 
-         
           <div className="password-field">
-
             <input
-              type={showPassword ? "text" : "password"} 
+              type={showPassword ? "text" : "password"}
               {...register("password", {
                 required: "La contraseña es obligatoria",
                 pattern: {
@@ -153,16 +135,15 @@ export default function RegisterView() {
               placeholder="********"
             />
 
-            
             <button
               type="button"
               className="toggle-password"
               onClick={() => setShowPassword(!showPassword)}
             >
               {showPassword ? (
-                <AiOutlineEyeInvisible /> 
+                <AiOutlineEyeInvisible />
               ) : (
-                <AiOutlineEye /> 
+                <AiOutlineEye />
               )}
             </button>
           </div>

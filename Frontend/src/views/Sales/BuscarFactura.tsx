@@ -1,10 +1,9 @@
-
 import { useState } from "react";
 import Cookies from "js-cookie";
 import api from "../../config/axios";
 import { toast } from "sonner";
 import "../../styles/Inventory/BuscarFactura.css";
-
+import { getApiErrorMessage } from "../../utils/errors";
 
 export default function BuscarFactura() {
     const [search, setSearch] = useState("");
@@ -26,13 +25,10 @@ export default function BuscarFactura() {
         setLoading(true);
 
         try {
-            const response = await api.get(
-                `sales/getSale/${search}`,
-                {
-                    responseType: "text",
-                    headers: { Authorization: `Bearer ${token}` }
-                }
-            );
+            const response = await api.get<string>(`sales/getSale/${search}`, {
+                responseType: "text",
+                headers: { Authorization: `Bearer ${token}` }
+            });
 
             const html = response.data;
 
@@ -48,13 +44,8 @@ export default function BuscarFactura() {
             newWindow.document.close();
 
             toast.success("Factura encontrada ✅");
-
         } catch (error) {
-            const backendMessage =
-                error.response?.data?.message ||
-                "No se encontró ninguna factura con ese ID";
-
-            toast.error(backendMessage);
+            toast.error(getApiErrorMessage(error, "No se encontró ninguna factura con ese ID"));
         } finally {
             setLoading(false);
         }
@@ -74,12 +65,12 @@ export default function BuscarFactura() {
                     />
 
                     <button
-    onClick={handleSearch}
-    className="btn-buscar"
-    disabled={loading}
->
-    {loading ? <span className="loader"></span> : "Buscar"}
-</button>
+                        onClick={handleSearch}
+                        className="btn-buscar"
+                        disabled={loading}
+                    >
+                        {loading ? <span className="loader"></span> : "Buscar"}
+                    </button>
                 </div>
             </div>
         </div>

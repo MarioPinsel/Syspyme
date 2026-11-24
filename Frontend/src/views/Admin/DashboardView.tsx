@@ -4,13 +4,14 @@ import Cookies from "js-cookie";
 import { Link } from "react-router-dom";
 import "../../styles/Views/DashboardView.css";
 import { Package, PlusSquare, Users, FileText, PlusCircle, Receipt } from "lucide-react";
+import type { DashboardStats } from "../../types/api";
 
 export default function DashboardView() {
 
-  const getStats = async () => {
+  const getStats = async (): Promise<DashboardStats> => {
     const token = Cookies.get("token");
 
-    const { data } = await api.get("/dashboard/stats", {
+    const { data } = await api.get<DashboardStats>("/dashboard/stats", {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -19,7 +20,7 @@ export default function DashboardView() {
     return data;
   };
 
-  const { data: stats, } = useQuery({
+  const { data: stats } = useQuery<DashboardStats>({
     queryKey: ["dashboard-stats"],
     queryFn: getStats,
   });

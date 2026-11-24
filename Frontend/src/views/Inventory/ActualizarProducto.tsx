@@ -1,10 +1,20 @@
-
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import Cookies from "js-cookie";
 import api from "../../config/axios";
 import "../../styles/Inventory/ActualizarProducto.css";
 import { toast } from "sonner";
+import type { UpdateProductFormValues } from "../../types/forms";
+import { getApiErrorMessage } from "../../utils/errors";
+
+interface UpdateProductPayload {
+  id: number;
+  unitPrice?: number;
+  quantity?: number;
+  code?: string;
+  description?: { texto: string };
+  type?: string;
+}
 
 export default function ActualizarProducto() {
   const {
@@ -12,7 +22,7 @@ export default function ActualizarProducto() {
     handleSubmit,
     setValue,
     formState: { errors },
-  } = useForm({
+  } = useForm<UpdateProductFormValues>({
     defaultValues: { id: "", campo: "", valor: "" },
   });
 
@@ -24,7 +34,7 @@ export default function ActualizarProducto() {
     setValue("valor", "");
   }, [campoSeleccionado, setValue]);
 
-  const placeholderMap = {
+  const placeholderMap: Record<string, string> = {
     precio: "Ingresa el nuevo precio (sin separadores)",
     cantidad: "Ingresa la nueva cantidad",
     codigo: "Ingresa el nuevo código",
@@ -32,14 +42,12 @@ export default function ActualizarProducto() {
     tipoProducto: "Ingresa el nuevo tipo de producto",
   };
 
-  const onSubmit = async (formData) => {
-    if (loading) return; // evitar doble submit
+  const onSubmit = async (formData: UpdateProductFormValues) => {
+    if (loading) return;
     setLoading(true);
 
     const values = { ...formData, campo: campoSeleccionado };
-    console.log("FORM DATA:", values);
-
-    const body = { id: Number(values.id) };
+    const body: UpdateProductPayload = { id: Number(values.id) };
 
     switch (values.campo) {
       case "precio":
@@ -61,8 +69,6 @@ export default function ActualizarProducto() {
         break;
     }
 
-    console.log("JSON ENVIADO:", body);
-
     try {
       const token = Cookies.get("token");
 
@@ -71,18 +77,13 @@ export default function ActualizarProducto() {
       });
 
       toast.success("Producto actualizado correctamente");
-    }catch (err) {
-  console.error("Error update:", err);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Error actualizando producto"));
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const backendError =
-    err.response?.data?.message ||
-    err.response?.data?.error;
-
-  toast.error(backendError || "Error actualizando producto");
-} finally {
-   setLoading(false);
-}
-}
   return (
     <div className="inventario-container">
       <h2 className="titulo">Actualizar Producto</h2>
@@ -134,4 +135,3 @@ export default function ActualizarProducto() {
     </div>
   );
 }
-

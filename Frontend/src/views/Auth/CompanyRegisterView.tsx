@@ -1,19 +1,21 @@
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { isAxiosError } from "axios";
 import Cookies from "js-cookie";
-import api from "../../config/axios.js";
+import api from "../../config/axios";
 import { useNavigate, Link } from "react-router-dom";
 import "../../styles/Layouts/Auth.css";
 import { useState } from "react";
 import { AiOutlineEye, AiOutlineEyeInvisible } from "react-icons/ai";
+import type { AuthResponse } from "../../types/api";
+import type { CompanyFormValues } from "../../types/forms";
+import { getApiErrorMessage } from "../../utils/errors";
 
 export default function CompanyRegisterView() {
   const navigate = useNavigate();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  const initialValues = {
+  const initialValues: CompanyFormValues = {
     nombre: "",
     nit: "",
     correo: "",
@@ -24,51 +26,33 @@ export default function CompanyRegisterView() {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm({ defaultValues: initialValues, mode: "onChange" });
+  } = useForm<CompanyFormValues>({ defaultValues: initialValues, mode: "onChange" });
 
-  const handleRegister = async (formData) => {
+  const handleRegister = async (formData: CompanyFormValues) => {
     if (isSubmitting) return;
     setIsSubmitting(true);
 
-      const normalizedData = {
-    nombre: formData.nombre.trim().toLowerCase(),
-    nit: formData.nit.trim(), 
-    correo: formData.correo.trim().toLowerCase(),
-    password: formData.password.trim(),
-  };
+    const normalizedData = {
+      nombre: formData.nombre.trim().toLowerCase(),
+      nit: formData.nit.trim(),
+      correo: formData.correo.trim().toLowerCase(),
+      password: formData.password.trim(),
+    };
 
     try {
-      const { data } = await api.post("/auth/registerEmpresa", normalizedData);
+      const { data } = await api.post<AuthResponse>("/auth/registerEmpresa", normalizedData);
 
-      const token = data.token;
-
-      Cookies.set("token", token, {
+      Cookies.set("token", data.token, {
         expires: 1 / 96,
         path: "/",
-        secure: true,
+        secure: window.location.protocol === "https:",
         sameSite: "lax",
       });
 
       toast.success(data.message);
       navigate("/auth/companyRegisterVerify");
-
     } catch (error) {
-      if (isAxiosError(error) && error.response) {
-        // 🟣 express-validator
-        if (error.response.data.errors) {
-          toast.error(error.response.data.errors[0].msg);
-          return;
-        }
-
-        // 🟢 backend (controladores)
-        if (error.response.data.error) {
-          toast.error(error.response.data.error);
-          return;
-        }
-      }
-
-      toast.error("Error al registrar la empresa");
-
+      toast.error(getApiErrorMessage(error, "Error al registrar la empresa"));
     } finally {
       setIsSubmitting(false);
     }
@@ -125,10 +109,9 @@ export default function CompanyRegisterView() {
 
           <label>Contraseña</label>
 
-        
           <div className="password-field">
             <input
-              type={showPassword ? "text" : "password"} 
+              type={showPassword ? "text" : "password"}
               {...register("password", {
                 required: "La contraseña es obligatoria",
                 pattern: {
@@ -145,9 +128,9 @@ export default function CompanyRegisterView() {
               onClick={() => setShowPassword(!showPassword)}
             >
               {showPassword ? (
-                <AiOutlineEyeInvisible /> 
+                <AiOutlineEyeInvisible />
               ) : (
-                <AiOutlineEye /> 
+                <AiOutlineEye />
               )}
             </button>
           </div>

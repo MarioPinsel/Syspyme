@@ -1,8 +1,8 @@
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
+import type { Role } from "../types/api";
 
-
-export default function RequireAuth({ allowedRoles }) {
+export default function RequireAuth({ allowedRoles }: { allowedRoles: Role[] }) {
     const { user, loading } = useAuth();
 
     if (loading) return <div>Cargando...</div>;
