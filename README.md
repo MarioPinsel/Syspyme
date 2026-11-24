@@ -41,6 +41,26 @@ npm run dev:spring   # o npm run dev:node
 - Spring: `http://localhost:8080/health`
 - Correos locales: `Backend/tmp/mail` o `BackendSpring/tmp/mail` según el backend.
 
+## Usuario demo
+
+Para crear datos de prueba fijos:
+
+```bash
+cd Backend
+npm run seed:demo
+```
+
+Credenciales:
+
+```text
+Empresa:  Demo SAS
+Usuario:  demo@syspyme.local
+Handle:   demo
+Password: Demo1234!
+```
+
+El código de verificación aparece en la consola del backend elegido.
+
 ## Verificación
 
 ```bash

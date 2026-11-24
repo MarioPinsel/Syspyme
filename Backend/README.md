@@ -26,6 +26,7 @@ La API queda en `http://localhost:3000` y `GET /health` responde `{"status":"ok"
 - `DB_USER` necesita permiso `CREATEDB`: cada empresa registrada crea su propia base.
 - Sin SMTP, `MAIL_TRANSPORT=console` guarda los correos en `Backend/tmp/mail`.
 - `npm test` ejecuta la suite de contrato (levanta su propio servidor y limpia sus datos).
+- `npm run seed:demo` crea/verifica la empresa demo `Demo SAS` con `demo@syspyme.local` / `Demo1234!` y datos de ejemplo. Funciona contra Node o Spring usando `SEED_BASE_URL=http://localhost:8080`.
 - `npm run smoke` ejecuta el flujo completo contra un backend ya levantado: empresa → verificación → admin → login → cliente → producto → venta.
 
 ## Estructura

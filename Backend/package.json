@@ -9,6 +9,7 @@
     "start": "node src/app.js",
     "test": "node --test test/*.test.mjs",
     "smoke": "node scripts/smoke.mjs",
+    "seed:demo": "node scripts/seed-demo.mjs",
     "db:init": "bash ../scripts/local-db.sh init",
     "db:start": "bash ../scripts/local-db.sh start",
     "db:stop": "bash ../scripts/local-db.sh stop"
