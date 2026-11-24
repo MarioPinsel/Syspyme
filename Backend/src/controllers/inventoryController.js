@@ -50,9 +50,6 @@ export const getProductsController = async (req, res) => {
     try {
         const pool = req.pool;
         const result = await getProductsService(pool, req.query)
-        if (result.success === false) {
-            return res.status(409).json(result);
-        }
         res.status(200).json(result)
     } catch (error) {
         console.error(error);

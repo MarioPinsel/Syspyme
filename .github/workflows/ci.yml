@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: syspyme
+          POSTGRES_PASSWORD: syspyme
+          POSTGRES_DB: syspyme_core
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U syspyme -d syspyme_core"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_USER: syspyme
+      DB_PASSWORD: syspyme
+      DB_NAME: syspyme_core
+      DB_ADMIN_DB: postgres
+      DB_SSL: "false"
+      JWT_SECRET: ci-secret-solo-para-pruebas
+      CODE_EXPIRATION_MINUTES: 15
+      CORS_ORIGINS: http://localhost:5173
+      MAIL_TRANSPORT: console
+      MAIL_FROM: "SysPyME <no-reply@syspyme.local>"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.x"
+          cache: npm
+          cache-dependency-path: |
+            Backend/package-lock.json
+            Frontend/package-lock.json
+
+      - name: Backend — instalar y probar
+        working-directory: Backend
+        run: |
+          npm ci
+          npm test
+
+      - name: Frontend — lint y build
+        working-directory: Frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run build

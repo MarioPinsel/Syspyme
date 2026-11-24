@@ -1,23 +1,55 @@
 import nodemailer from 'nodemailer';
+import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-export const sendVerificationEmail = async (email, code) => {
-    const transporter = nodemailer.createTransport({
-        service: 'gmail',
-        auth: {
-            user: process.env.EMAIL_USER,
-            pass: process.env.EMAIL_PASS
-        }
-    });
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const outboxDir = path.join(__dirname, '../../tmp/mail');
 
-    // Obtener ruta del logo (ya en tu proyecto)
-    const __filename = fileURLToPath(import.meta.url);
-    const __dirname = path.dirname(__filename);
+function createTransport() {
+    if (process.env.MAIL_TRANSPORT === 'smtp') {
+        return nodemailer.createTransport({
+            host: process.env.SMTP_HOST || '127.0.0.1',
+            port: Number(process.env.SMTP_PORT || 1025),
+            secure: process.env.SMTP_SECURE === 'true',
+            auth: process.env.SMTP_USER
+                ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+                : undefined
+        });
+    }
+
+    return nodemailer.createTransport({
+        streamTransport: true,
+        buffer: true,
+        newline: 'unix'
+    });
+}
+
+export async function sendMail(mailOptions) {
+    const transporter = createTransport();
+    const info = await transporter.sendMail(mailOptions);
+
+    if (process.env.MAIL_TRANSPORT !== 'smtp') {
+        await fs.mkdir(outboxDir, { recursive: true });
+        const base = `${Date.now()}-${String(mailOptions.to).replace(/[^a-zA-Z0-9_.-]/g, '_')}`;
+        if (info.message) {
+            await fs.writeFile(path.join(outboxDir, `${base}.eml`), info.message);
+        }
+        if (mailOptions.html) {
+            await fs.writeFile(path.join(outboxDir, `${base}.html`), mailOptions.html);
+        }
+        console.log(`[mail] Para: ${mailOptions.to} | Asunto: ${mailOptions.subject} | Guardado en ${outboxDir}`);
+    }
+
+    return info;
+}
+
+export const sendVerificationEmail = async (email, code) => {
     const logoPath = path.join(__dirname, '../assets/logo-syspyme.png');
 
     const mailOptions = {
-        from: `"SysPyME" <${process.env.EMAIL_USER}>`,
+        from: process.env.MAIL_FROM || 'SysPyME <no-reply@syspyme.local>',
         to: email,
         subject: '🔐 Verifica tu cuenta en SysPyME',
         html: `
@@ -50,7 +82,6 @@ export const sendVerificationEmail = async (email, code) => {
               Este código expirará en <b>15 minutos</b> por razones de seguridad.
             </p>
 
-            <!-- Footer visible (no se oculta en Gmail) -->
             <div style="border-top:1px solid #eee; margin-top:30px; padding-top:15px;">
               <p style="font-size:12px; color:#999; margin:0;">
                 &copy; ${new Date().getFullYear()} <b>SysPyME</b>. Todos los derechos reservados.
@@ -73,5 +104,5 @@ export const sendVerificationEmail = async (email, code) => {
         ]
     };
 
-    await transporter.sendMail(mailOptions);
+    await sendMail(mailOptions);
 };

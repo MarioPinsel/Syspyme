@@ -15,11 +15,12 @@ export function generarXMLFactura({
     firma_digital,
     paymentMethod,
     paymentType,
-    plazoFinal
+    plazoFinal,
+    fechaFac,
+    horFac
 }) {
-    console.log(vendedor)
-    const fecha = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota", year: "numeric", month: "2-digit", day: "2-digit" });
-    const hora = new Date().toLocaleTimeString("en-GB", { timeZone: "America/Bogota", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+    const fecha = fechaFac || new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota", year: "numeric", month: "2-digit", day: "2-digit" });
+    const hora = horFac || new Date().toLocaleTimeString("en-GB", { timeZone: "America/Bogota", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
 
     const xml = create({ version: '1.0', encoding: 'UTF-8' })
         .ele('Invoice', {
@@ -60,12 +61,9 @@ export function generarXMLFactura({
         .ele('cbc:TaxableAmount', { currencyID: 'COP' }).txt(Number(subTotal).toFixed(2)).up()
         .ele('cbc:TaxAmount', { currencyID: 'COP' }).txt(Number(impuestos).toFixed(2)).up()
         .ele('cac:TaxCategory')
+        .ele('cbc:Percent').txt('19.00').up()
         .ele('cac:TaxScheme')
         .ele('cbc:ID').txt('01').up()
-        .ele('cbc:Name').txt('Retención ICA (No Aplica)').up()
-        .ele('cbc:ID').txt('02').up()
-        .ele('cbc:Name').txt('INC').up()
-        .ele('cbc:ID').txt('03').up()
         .ele('cbc:Name').txt('IVA').up()
         .up()
         .up()
@@ -78,33 +76,36 @@ export function generarXMLFactura({
         .ele('cbc:TaxExclusiveAmount', { currencyID: 'COP' }).txt(Number(subTotal).toFixed(2)).up()
         .ele('cbc:TaxInclusiveAmount', { currencyID: 'COP' }).txt(Number(totalConIva).toFixed(2)).up()
         .ele('cbc:PayableAmount', { currencyID: 'COP' }).txt(Number(totalConIva).toFixed(2)).up()
-        .ele('cbc:PaymentMethod').txt(paymentMethod).up()
-        .ele('cbc:PaymentType').txt(paymentType).up()
-        .ele('cbc:FinalTerm').txt(plazoFinal).up()
+        .up()
+        .ele('cac:PaymentMeans')
+        .ele('cbc:ID').txt(paymentType).up()
+        .ele('cbc:PaymentMeansCode').txt(paymentMethod).up()
+        .up()
+        .ele('cac:PaymentTerms')
+        .ele('cbc:Note').txt(`Plazo: ${plazoFinal} días`).up()
         .up();
 
     // Detalles (líneas de productos)
     for (const d of detalles) {
         xml.ele('cac:InvoiceLine')
-            .ele('cbc:Code').txt(d.producto_code).up()
+            .ele('cbc:ID').txt(d.producto_code).up()
             .ele('cbc:InvoicedQuantity').txt(d.unidades).up()
             .ele('cbc:LineExtensionAmount', { currencyID: 'COP' }).txt(d.total.toFixed(2)).up()
             .ele('cac:Item')
             .ele('cbc:Description').txt(d.descripcion).up()
             .ele('cbc:Name').txt(d.tipo_producto).up()
             .ele('cac:SellersItemIdentification')
-            .ele('cbc:ID').txt(d.codigo).up()
+            .ele('cbc:ID').txt(d.producto_code).up()
             .up()
             .up()
             .ele('cac:Price')
-            .ele('cbc:PriceAmount', { currencyID: 'COP' }).txt(d.valor_unitario).up()
+            .ele('cbc:PriceAmount', { currencyID: 'COP' }).txt(Number(d.valor_unitario).toFixed(2)).up()
             .up()
             .up();
     }
 
     // 🔐 Firma digital
     xml.ele('ds:Signature')
-        .ele('ds:SignatureValue').txt(firma_digital).up()
         .ele('ds:TechProvider').txt('Syspyme').up()
         .ele('ds:Software').txt('Syspyme').up()
         .ele('ds:SignatureInfoContent').txt('Haciendo función y cumplimiento de la resolución 000012 del 9 de febrero del 2021 y la resolición 000165 del 1 de noviembre del 2023, nos permitimos generar esta factura electrónica. También, siguiendo el título V de la resolución 42 del 5 de mayo del 2020, hacemos cumplimiento de los requisitos mínimos para los documentos referentes a la facturación electrónica.').up()

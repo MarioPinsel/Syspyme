@@ -1,0 +1,76 @@
+# AGENTS.md
+
+Syspyme: facturador POS educativo para mipymes colombianas. Dos apps Node independientes, sin workspace raíz: `Backend/` (API Express 5, ESM) y `Frontend/` (React 19 + Vite 7). Ejecuta los comandos dentro de cada carpeta; no hay `package.json` funcional en la raíz.
+
+Contexto de proyecto y acuerdos: `docs/contexto-proyecto-syspyme.md`. `docs/arquitectura-syspyme.md` describe la arquitectura actual y una evolución **planeada** (Spring Boot, TypeScript, OCI); no asumas que esas piezas ya existen. Docker está **pendiente** para una fase posterior.
+
+## Puesta en marcha local
+
+Requisitos: Node 22+ y PostgreSQL 16 instalado. No se usa Azure ni Gmail.
+
+```bash
+# Desde la raíz
+bash scripts/local-db.sh init      # crea/inicia cluster local y la BD core
+cd Backend && cp .env.example .env # ajusta credenciales y JWT_SECRET
+npm install
+npm run dev
+
+# En otra terminal
+cd Frontend && cp .env.example .env
+npm install
+npm run dev
+```
+
+- El cluster local vive en `~/.local/share/syspyme/pgdata`, puerto `5432`, socket en `/tmp/opencode`.
+- `scripts/local-db.sh` acepta `init|start|stop|status`.
+- `Backend/.env` y `Frontend/.env` están gitignored; `.env.example` es la referencia.
+- Sin servidor SMTP, `MAIL_TRANSPORT=console` guarda los correos en `Backend/tmp/mail` y los registra en consola.
+- `npm run smoke` (en `Backend/`) recorre registro de empresa, verificación, admin, login, cliente, producto y venta.
+
+## Comandos
+
+Backend (desde `Backend/`):
+- `npm run dev` — nodemon, puerto `PORT` (default 3000). `npm start` — node directo.
+- `npm run db:init|db:start|db:stop` — atajos al script de PostgreSQL.
+- `npm test` — suite de contrato con `node:test`; levanta su propio servidor en un puerto efímero y crea/limpia empresas de prueba.
+- `npm run smoke` — recorrido end-to-end contra un backend ya levantado.
+- No hay lint ni typecheck de backend.
+
+Frontend (desde `Frontend/`):
+- `npm run dev`, `npm run lint`, `npm run typecheck`, `npm run build`.
+- `npm run build` ejecuta `tsc --noEmit` antes de Vite; no lo saltes.
+- `npm start` sirve `dist/` con `Frontend/server.js` (puerto `PORT` o 8080); requiere `npm run build` antes.
+- Verificación recomendada: `npm run lint && npm run build`.
+
+## Entorno
+
+- Backend: `PORT`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_ADMIN_DB`, `DB_SSL`, `JWT_SECRET`, `CODE_EXPIRATION_MINUTES`, `CORS_ORIGINS`, `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`.
+- Frontend: `VITE_API_URL` (default `http://localhost:3000` si falta).
+- `DB_USER` necesita permiso `CREATEDB`: cada empresa tiene su propia base de datos local.
+- El esquema core se aplica al arrancar (`ensureCoreSchema`), leyendo desde la ruta del módulo, no del cwd.
+
+## Arquitectura y multi-tenant
+
+- BD core (`config/conectionCore.js`, `models/schema.sql`) guarda `empresas` y `temp_Empresas`; `empresas.db_name` apunta a la BD de cada tenant.
+- Al verificar una empresa se crea su BD local con `config/tenantDb.js` y se aplica `models/schema-companies.sql`. Los pools se cachean en memoria por `db_name`.
+- El JWT lleva `empresaNombre` y `created`; `authToken` carga `req.pool` con `getTenantPool`. Los repositories/services reciben `pool` como primer argumento: nunca uses el pool core para consultas de tenant.
+- Los usuarios tienen `rol` (`admin`/`empleado`); el primer usuario de una empresa es admin. El JWT lleva `isAdmin`. El frontend guarda cookies `token` y `role`; los guards están en `Router.tsx` vía `RequireAuth`.
+- Login en dos pasos: contraseña → código de 6 dígitos (correo consola/`tmp/mail`) → `/auth/verify-login` devuelve JWT de 1 día.
+- Ventas consumen inventario FIFO por `fecha_ingreso ASC` dentro de una transacción (`config/transaction.js`). IVA fijo 19%. CUFE es simulación SHA-384, sin DIAN.
+- Factura: venta → XML UBL (`utils/generatexml.js`) → PDF + XML en ZIP (`utils/sendFacturaEmail.js`). El correo sale por `sendMail` (consola o SMTP).
+
+## Convenciones
+
+- Backend por capas: `routes` → `controllers` (HTTP/status) → `services` (reglas, errores en `SCREAMING_SNAKE_CASE`) → `repositories` (SQL crudo parametrizado). Mantén el SQL en repositories.
+- Backend es `"type": "module"`: imports con extensión `.js` explícita.
+- Frontend es TypeScript estricto (`.ts`/`.tsx`). Los tipos compartidos están en `src/types/api.ts` y `src/types/forms.ts`; los errores de API se normalizan con `src/utils/errors.ts`. React Compiler está activo en `vite.config.js`. Estilos en CSS plano bajo `src/styles/`.
+- Usa la instancia `src/config/axios.ts` en vez de `axios` directo, para respetar `VITE_API_URL`.
+- `main` es la rama base. Los workflows de Azure se movieron a `docs/legacy/azure-workflows/` y no se ejecutan; el despliegue objetivo es OCI.
+
+## Trampas conocidas
+
+- No reintroduzcas Azure (`@azure/*`, Key Vault, `DefaultAzureCredential`): no hay cuenta ni credenciales.
+- Para crear una BD de tenant se usa la conexión administrativa (`DB_ADMIN_DB`, por defecto `postgres`); si el rol no tiene `CREATEDB`, el registro de empresa falla.
+- `Frontend/src/api/SyspymeAPI.js` es código muerto y llama una ruta inexistente (`inventory/Products`; el backend expone `/inventory/getProducts`). No lo uses como referencia.
+- Los montos se guardan como `NUMERIC(12,2)`; `pg` los devuelve como string. Convierte con `Number()` antes de operar.
+- El XML/PDF se generan en memoria; no escribas archivos en rutas relativas al cwd salvo en `tmp/`.

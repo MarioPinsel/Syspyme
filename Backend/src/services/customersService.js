@@ -25,10 +25,6 @@ export const createCustomerService = async (pool, { name, document, phone, email
 export const getCustomersService = async (pool) => {
     const result = await findAllCustomers(pool);
 
-    if (result.rowCount === 0) {
-        return { success: false, message: "No hay clientes actualmente." };
-    }
-
     return {
         success: true,
         data: result.rows

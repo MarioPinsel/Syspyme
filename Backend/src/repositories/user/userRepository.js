@@ -40,11 +40,15 @@ export const deleteTempUsuario = async (pool, correo) => {
   return await pool.query('DELETE FROM temp_Usuarios WHERE correo = $1', [correo]);
 };
 
-export const createUsuario = async (pool, { nombre, correo, handle, password }) => {
+export const createUsuario = async (pool, { nombre, correo, handle, password, rol = 'empleado' }) => {
   return await pool.query(
-    'INSERT INTO usuarios (nombre, correo, handle, password) VALUES ($1,$2,$3,$4) RETURNING *',
-    [nombre, correo, handle, password]
+    'INSERT INTO usuarios (nombre, correo, handle, password, rol) VALUES ($1,$2,$3,$4,$5) RETURNING *',
+    [nombre, correo, handle, password, rol]
   );
+};
+
+export const countUsuarios = async (pool) => {
+  return await pool.query('SELECT COUNT(*) AS total FROM usuarios');
 };
 
 export const updateUsuarioCodigo = async (pool, correo, code, fecha) => {
@@ -56,7 +60,7 @@ export const updateUsuarioCodigo = async (pool, correo, code, fecha) => {
 
 export const updateTempUsuarioCodigo = async (pool, correo, code, fecha) => {
   return await pool.query(
-    'UPDATE temp_Usuarios SET codigo_verificacion = $1, codigo_fecha = $2 WHERE correo = $3',
+    'UPDATE temp_Usuarios SET codigo_verificacion = $1, created_at = $2 WHERE correo = $3',
     [code, fecha, correo]
   );
 };

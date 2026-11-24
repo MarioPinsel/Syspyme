@@ -1,15 +1,13 @@
+const allowedOrigins = (process.env.CORS_ORIGINS || '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
 export const corsConfig = {
     origin: function (origin, callback) {
-        const whitelist = [origin]
-
-        if (process.argv[2] === '--api') {
-            whitelist.push(undefined)
+        if (!origin || allowedOrigins.includes(origin)) {
+            return callback(null, true);
         }
-
-        if (whitelist.includes(origin)) {
-            callback(null, true)
-        } else {
-            callback(new Error('Error de CORS'))
-        }
-    }    
-} 
+        return callback(null, false);
+    }
+};

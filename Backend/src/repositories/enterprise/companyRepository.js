@@ -1,13 +1,17 @@
 import { pool } from '../../config/conectionCore.js';
 
-export const createEmpresa = async ({ nombre, nit, correo, password }) => {
+export const createEmpresa = async ({ nombre, nit, correo, password, db_name }) => {
   const query = `
-    INSERT INTO empresas (nombre, nit, correo, password)
-    VALUES ($1, $2, $3, $4)
+    INSERT INTO empresas (nombre, nit, correo, password, db_name)
+    VALUES ($1, $2, $3, $4, $5)
     RETURNING *;
   `;
-  const values = [nombre, nit, correo, password];
+  const values = [nombre, nit, correo, password, db_name];
   return await pool.query(query, values);
+};
+
+export const deleteEmpresa = async (nombre) => {
+  return await pool.query('DELETE FROM empresas WHERE nombre = $1', [nombre]);
 };
 
 export const findEmpresaByCorreo = async (correo) => {
@@ -45,7 +49,7 @@ export const deleteTempEmpresa = async (correo) => {
   return await pool.query(query, [correo]);
 };
 
-export const updateTempEmpresaCodigo = async (correo, newCode, newCreatedAt) => {
+export const updateTempEmpresaCodigo = async (_pool, correo, newCode, newCreatedAt) => {
   const query = `UPDATE temp_Empresas SET codigo_verificacion = $1, created_at = $2 WHERE correo = $3`;
   return await pool.query(query, [newCode, newCreatedAt, correo])
 }

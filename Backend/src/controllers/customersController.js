@@ -19,13 +19,8 @@ export const createCustomerController = async (req, res) => {
 export const getCustomersController = async (req, res) => {
     try {
         const pool = req.pool;
-        const result = await getCustomersService(pool, req.body);
-
-        if (!result.success) {
-            return res.status(409).json(result);
-        }
-
-        res.status(201).json(result);
+        const result = await getCustomersService(pool);
+        res.status(200).json(result);
     } catch (error) {
         console.error(error);
         res.status(500).json({ success: false, message: error.message });

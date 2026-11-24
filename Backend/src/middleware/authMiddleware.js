@@ -1,5 +1,5 @@
 import { verifyToken } from '../utils/tokenUtils.js';
-import { getPool } from '../config/secretManagment.js';
+import { getTenantPool } from '../config/tenantDb.js';
 
 export const authToken = async (req, res, next) => {
     try {
@@ -9,10 +9,8 @@ export const authToken = async (req, res, next) => {
         const decoded = verifyToken(token);
 
         req.user = decoded;
-        console.log(decoded)
-        if (decoded.created === true) {            
-            req.pool = await getPool(decoded.empresaNombre);
-
+        if (decoded.created === true) {
+            req.pool = await getTenantPool(decoded.empresaNombre);
         }
         next();
     } catch (err) {

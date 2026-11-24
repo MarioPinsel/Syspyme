@@ -1,14 +1,14 @@
 
-import nodemailer from 'nodemailer';
-import archiver from 'archiver';
+import { ZipArchive } from 'archiver';
 import { generarPDFBuffer } from './generatePDF.js';
+import { sendMail } from './mailUtils.js';
 
 /**
  * Crea un buffer ZIP con los archivos PDF y XML
  */
 async function crearZipBuffer(pdfBuffer, xmlString) {
   return new Promise((resolve, reject) => {
-    const archive = archiver('zip', {
+    const archive = new ZipArchive({
       zlib: { level: 9 } // Máxima compresión
     });
 
@@ -39,18 +39,9 @@ export async function sendFacturaEmail(xmlString, clienteEmail) {
     // Crear ZIP con ambos archivos
     const zipBuffer = await crearZipBuffer(pdfBuffer, xmlString);
     
-    // Configurar transporter
-    const transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS
-      }
-    });
-    
     // Opciones del correo
     const mailOptions = {
-      from: `"SysPyME" <${process.env.EMAIL_USER}>`,
+      from: process.env.MAIL_FROM || 'SysPyME <no-reply@syspyme.local>',
       to: clienteEmail,
       subject: `Factura Electrónica - SysPyME`,
       html: `
@@ -81,7 +72,7 @@ export async function sendFacturaEmail(xmlString, clienteEmail) {
     };
     
     // Enviar correo
-    await transporter.sendMail(mailOptions);
+    await sendMail(mailOptions);
     console.log(`✅ Factura enviada correctamente a: ${clienteEmail}`);
     
     return { success: true, message: 'Factura enviada exitosamente' };
