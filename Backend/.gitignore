@@ -138,3 +138,8 @@ vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 postgres_data
 
+
+# Local mail outbox
+tmp/
+
+!.env.example
