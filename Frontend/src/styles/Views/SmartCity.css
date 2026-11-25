@@ -67,6 +67,7 @@
 .smartcity-map {
   min-height: 460px;
   width: 100%;
+  background: #e7eef5;
 }
 
 .map-legend {
@@ -119,6 +120,39 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
+}
+
+.address-row {
+  display: flex;
+  gap: 6px;
+}
+
+.address-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.address-row button {
+  border: 1px solid #0b3954;
+  background: #0b3954;
+  color: #fff;
+  border-radius: 8px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.address-row button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.form-hint {
+  margin: 0;
+  color: #7a8796;
+  font-size: 11px;
 }
 
 .smartcity-primary {
@@ -189,6 +223,25 @@
   margin: 4px 0 0;
   color: #5f6b7a;
   font-size: 13px;
+}
+
+.status-pill {
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #fff4d6;
+  color: #7a5200;
+}
+
+.status-pill.en_camino {
+  background: #e8f1ff;
+  color: #1c5aa6;
+}
+
+.status-pill.entregado {
+  background: #e8fff9;
+  color: #007d68;
 }
 
 .delivery-actions {
@@ -332,4 +385,11 @@
 
 .delivery-pin.entregado {
   background: #00a88d;
+}
+
+.preview-marker {
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
 }

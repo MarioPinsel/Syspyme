@@ -15,21 +15,35 @@ import type {
 import { getApiErrorMessage } from "../utils/errors";
 
 const BOGOTA: [number, number] = [4.6486, -74.0836];
-const ROUTE: Array<[number, number]> = [
-  [4.6533, -74.0836],
-  [4.6518, -74.0808],
-  [4.6501, -74.0780],
-  [4.6486, -74.0752],
-  [4.6469, -74.0724],
-  [4.6452, -74.0696],
-  [4.6438, -74.0668],
-];
 
 const STATUS_LABEL: Record<DeliveryStatus, string> = {
   PENDIENTE: "Pendiente",
   EN_CAMINO: "En camino",
   ENTREGADO: "Entregado",
 };
+
+interface ProductOption {
+  code: string;
+  label: string;
+  stock: number;
+}
+
+interface GeocodeResult {
+  lat: number;
+  lng: number;
+  label: string;
+}
+
+interface PhotonFeature {
+  geometry: { coordinates: [number, number] };
+  properties?: {
+    name?: string;
+    street?: string;
+    city?: string;
+    district?: string;
+    state?: string;
+  };
+}
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => ({
@@ -41,23 +55,45 @@ function escapeHtml(value: string): string {
   })[character] ?? character);
 }
 
-interface ProductOption {
-  code: string;
-  label: string;
-  stock: number;
+async function geocodeAddress(address: string): Promise<GeocodeResult | null> {
+  const params = new URLSearchParams({
+    q: address,
+    limit: "1",
+    lat: String(BOGOTA[0]),
+    lon: String(BOGOTA[1]),
+  });
+
+  const response = await fetch(`https://photon.komoot.io/api/?${params.toString()}`, {
+    headers: { Accept: "application/json" },
+  });
+  if (!response.ok) {
+    throw new Error(`Geocodificador no disponible (${response.status})`);
+  }
+
+  const data = (await response.json()) as { features?: PhotonFeature[] };
+  const feature = data.features?.[0];
+  if (!feature) return null;
+
+  const [lng, lat] = feature.geometry.coordinates;
+  return {
+    lat,
+    lng,
+    label: feature.properties?.name ?? address,
+  };
 }
 
 export default function SmartCityView() {
   const mapContainer = useRef<HTMLDivElement | null>(null);
   const map = useRef<L.Map | null>(null);
   const deliveryLayer = useRef<L.LayerGroup | null>(null);
-  const courierMarker = useRef<L.Marker | null>(null);
+  const previewMarker = useRef<L.Marker | null>(null);
 
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [products, setProducts] = useState<ProductOption[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [routeIndex, setRouteIndex] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [geocoding, setGeocoding] = useState(false);
+  const [needsGeocode, setNeedsGeocode] = useState(true);
   const [form, setForm] = useState({
     clienteNombre: "Cliente Demo",
     direccion: "Calle 26 # 68-35, Bogotá",
@@ -70,10 +106,21 @@ export default function SmartCityView() {
   const selected = deliveries.find((delivery) => delivery.id === selectedId) ?? null;
   const token = () => Cookies.get("token");
 
-  const moveCourier = (index: number) => {
-    const safeIndex = Math.max(0, Math.min(index, ROUTE.length - 1));
-    setRouteIndex(safeIndex);
-    courierMarker.current?.setLatLng(ROUTE[safeIndex]);
+  const showPreview = (lat: number, lng: number) => {
+    if (!map.current) return;
+    if (!previewMarker.current) {
+      previewMarker.current = L.marker([lat, lng], {
+        icon: L.divIcon({
+          className: "preview-marker",
+          html: "🏠",
+          iconSize: [32, 32],
+          iconAnchor: [16, 28],
+        }),
+      }).addTo(map.current);
+    } else {
+      previewMarker.current.setLatLng([lat, lng]);
+    }
+    map.current.flyTo([lat, lng], 16, { duration: 0.8 });
   };
 
   useEffect(() => {
@@ -85,31 +132,18 @@ export default function SmartCityView() {
       maxZoom: 19,
     }).addTo(instance);
 
-    L.polyline(ROUTE, {
-      color: "#0b3954",
-      weight: 4,
-      opacity: 0.75,
-      dashArray: "6 8",
-    }).addTo(instance);
-
     deliveryLayer.current = L.layerGroup().addTo(instance);
 
-    courierMarker.current = L.marker(ROUTE[0], {
-      icon: L.divIcon({
-        className: "courier-marker",
-        html: "🚚",
-        iconSize: [34, 34],
-        iconAnchor: [17, 17],
-      }),
-    }).addTo(instance);
-
     const handleMapClick = (event: L.LeafletMouseEvent) => {
+      const lat = event.latlng.lat;
+      const lng = event.latlng.lng;
       setForm((current) => ({
         ...current,
-        latitud: event.latlng.lat.toFixed(6),
-        longitud: event.latlng.lng.toFixed(6),
+        latitud: lat.toFixed(6),
+        longitud: lng.toFixed(6),
       }));
-      toast.info("Coordenadas actualizadas. Completa el domicilio y guárdalo.");
+      setNeedsGeocode(false);
+      showPreview(lat, lng);
     };
     instance.on("click", handleMapClick);
 
@@ -125,6 +159,7 @@ export default function SmartCityView() {
       instance.remove();
       map.current = null;
       deliveryLayer.current = null;
+      previewMarker.current = null;
     };
   }, []);
 
@@ -165,16 +200,8 @@ export default function SmartCityView() {
     const lng = Number(current.longitud);
     if (Number.isFinite(lat) && Number.isFinite(lng)) {
       instance.invalidateSize();
-      instance.flyTo([lat, lng], 15, { duration: 0.8 });
+      instance.flyTo([lat, lng], 16, { duration: 0.8 });
     }
-
-    const statusIndex = current.estado === "ENTREGADO"
-      ? ROUTE.length - 1
-      : current.estado === "EN_CAMINO"
-        ? Math.floor(ROUTE.length / 2)
-        : 0;
-    setRouteIndex(statusIndex);
-    courierMarker.current?.setLatLng(ROUTE[statusIndex]);
   }, [selectedId, deliveries]);
 
   useEffect(() => {
@@ -219,6 +246,35 @@ export default function SmartCityView() {
     load();
   }, []);
 
+  const handleGeocode = async () => {
+    if (!form.direccion.trim()) {
+      toast.error("Escribe una dirección.");
+      return;
+    }
+
+    setGeocoding(true);
+    try {
+      const result = await geocodeAddress(form.direccion);
+      if (!result) {
+        toast.error("No se encontró la dirección. Prueba con una dirección más completa.");
+        return;
+      }
+
+      setForm((current) => ({
+        ...current,
+        latitud: result.lat.toFixed(6),
+        longitud: result.lng.toFixed(6),
+      }));
+      setNeedsGeocode(false);
+      showPreview(result.lat, result.lng);
+      toast.success(`Dirección ubicada: ${result.label}`);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "No se pudo buscar la dirección."));
+    } finally {
+      setGeocoding(false);
+    }
+  };
+
   const handleCreate = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (saving) return;
@@ -242,11 +298,34 @@ export default function SmartCityView() {
       return;
     }
 
+    let lat = Number(form.latitud);
+    let lng = Number(form.longitud);
+    if (needsGeocode) {
+      try {
+        const result = await geocodeAddress(form.direccion);
+        if (!result) {
+          toast.error("No se pudo ubicar la dirección. Ajusta el punto en el mapa.");
+          return;
+        }
+        lat = result.lat;
+        lng = result.lng;
+        setForm((current) => ({
+          ...current,
+          latitud: lat.toFixed(6),
+          longitud: lng.toFixed(6),
+        }));
+        showPreview(lat, lng);
+      } catch (error) {
+        toast.error(getApiErrorMessage(error, "No se pudo buscar la dirección."));
+        return;
+      }
+    }
+
     const payload: CreateDeliveryPayload = {
       clienteNombre: form.clienteNombre.trim(),
       direccion: form.direccion.trim(),
-      latitud: Number(form.latitud),
-      longitud: Number(form.longitud),
+      latitud: lat,
+      longitud: lng,
       productoCode: form.productoCode,
       cantidad: quantity,
     };
@@ -261,6 +340,8 @@ export default function SmartCityView() {
       if (created) {
         setDeliveries((current) => [created, ...current]);
         setSelectedId(created.id);
+        previewMarker.current?.remove();
+        previewMarker.current = null;
       }
     } catch (error) {
       toast.error(getApiErrorMessage(error, "No se pudo crear el domicilio."));
@@ -269,28 +350,6 @@ export default function SmartCityView() {
     }
   };
 
-  const handleStatus = async (delivery: Delivery, estado: DeliveryStatus) => {
-    try {
-      const { data } = await api.patch<DeliveryResponse>(
-        `/deliveries/${delivery.id}/status`,
-        { estado },
-        { headers: { Authorization: `Bearer ${token()}` } }
-      );
-      const updated = Array.isArray(data.data) ? data.data[0] : data.data;
-      if (updated) {
-        setDeliveries((current) =>
-          current.map((item) => (item.id === updated.id ? updated : item))
-        );
-        setSelectedId(updated.id);
-      }
-      toast.success("Estado actualizado.");
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "No se pudo actualizar el estado."));
-    }
-  };
-
-  const selectedProduct = products.find((item) => item.code === selected?.producto_codigo);
-
   return (
     <main className="smartcity-page">
       <header className="smartcity-header">
@@ -298,7 +357,7 @@ export default function SmartCityView() {
           <p className="smartcity-eyebrow">Domicilios y logística</p>
           <h1>Smart City · Domicilios</h1>
           <p className="smartcity-subtitle">
-            Crea domicilios, revisa la ruta y actualiza el estado del pedido. Haz clic en el mapa para elegir el destino.
+            Escribe una dirección, ubícala en el mapa y crea el domicilio con su producto.
           </p>
         </div>
       </header>
@@ -307,9 +366,9 @@ export default function SmartCityView() {
         <div className="smartcity-map-card">
           <div ref={mapContainer} className="smartcity-map" />
           <div className="map-legend">
-            <span>🚚 Domiciliario</span>
-            <span>📍 Destino</span>
-            <span>── Ruta</span>
+            <span>📍 Domicilio</span>
+            <span>🏠 Dirección buscada</span>
+            <span>Haz clic en el mapa para ajustar el punto</span>
           </div>
         </div>
 
@@ -326,11 +385,19 @@ export default function SmartCityView() {
             </label>
             <label>
               Dirección
-              <input
-                value={form.direccion}
-                onChange={(event) => setForm({ ...form, direccion: event.target.value })}
-                placeholder="Calle 26 # 68-35, Bogotá"
-              />
+              <div className="address-row">
+                <input
+                  value={form.direccion}
+                  onChange={(event) => {
+                    setForm({ ...form, direccion: event.target.value });
+                    setNeedsGeocode(true);
+                  }}
+                  placeholder="Calle 26 # 68-35, Bogotá"
+                />
+                <button type="button" onClick={handleGeocode} disabled={geocoding}>
+                  {geocoding ? "Buscando..." : "Ubicar"}
+                </button>
+              </div>
             </label>
             <div className="smartcity-two-columns">
               <label>
@@ -339,7 +406,10 @@ export default function SmartCityView() {
                   type="number"
                   step="0.0001"
                   value={form.latitud}
-                  onChange={(event) => setForm({ ...form, latitud: event.target.value })}
+                  onChange={(event) => {
+                    setForm({ ...form, latitud: event.target.value });
+                    setNeedsGeocode(false);
+                  }}
                 />
               </label>
               <label>
@@ -348,7 +418,10 @@ export default function SmartCityView() {
                   type="number"
                   step="0.0001"
                   value={form.longitud}
-                  onChange={(event) => setForm({ ...form, longitud: event.target.value })}
+                  onChange={(event) => {
+                    setForm({ ...form, longitud: event.target.value });
+                    setNeedsGeocode(false);
+                  }}
                 />
               </label>
             </div>
@@ -378,17 +451,12 @@ export default function SmartCityView() {
             <button type="submit" disabled={saving} className="smartcity-primary">
               {saving ? "Creando..." : "Crear domicilio"}
             </button>
+            {needsGeocode && (
+              <p className="form-hint">
+                La dirección se ubicará automáticamente al guardar, o usa “Ubicar”.
+              </p>
+            )}
           </form>
-
-          <div className="simulation-controls">
-            <button type="button" onClick={() => moveCourier(routeIndex + 1)}>
-              Avanzar recorrido
-            </button>
-            <button type="button" onClick={() => moveCourier(0)}>
-              Reiniciar
-            </button>
-            <span>Paso {routeIndex + 1} de {ROUTE.length}</span>
-          </div>
         </aside>
       </section>
 
@@ -405,21 +473,11 @@ export default function SmartCityView() {
               <p>{selected.direccion}</p>
               <p>
                 Producto {selected.producto_codigo} · Cantidad {selected.cantidad}
-                {selectedProduct ? ` · Stock actual ${selectedProduct.stock}` : ""}
               </p>
             </div>
-            <div className="delivery-actions">
-              {(["PENDIENTE", "EN_CAMINO", "ENTREGADO"] as DeliveryStatus[]).map((status) => (
-                <button
-                  key={status}
-                  type="button"
-                  className={selected.estado === status ? "active" : ""}
-                  onClick={() => handleStatus(selected, status)}
-                >
-                  {STATUS_LABEL[status]}
-                </button>
-              ))}
-            </div>
+            <span className={`status-pill ${selected.estado.toLowerCase()}`}>
+              {STATUS_LABEL[selected.estado]}
+            </span>
           </div>
         ) : (
           <p className="empty-state">Crea un domicilio para verlo en el mapa.</p>
