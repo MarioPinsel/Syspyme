@@ -82,7 +82,7 @@ Frontend (desde `Frontend/`):
 - Login en dos pasos: contraseña → código de 6 dígitos (correo consola/`tmp/mail`) → `/auth/verify-login` devuelve JWT de 1 día.
 - Ventas consumen inventario FIFO por `fecha_ingreso ASC` dentro de una transacción (`config/transaction.js`). IVA fijo 19%. CUFE es simulación SHA-384, sin DIAN.
 - Factura: venta → XML UBL (`utils/generatexml.js`) → PDF + XML en ZIP (`utils/sendFacturaEmail.js`). El correo sale por `sendMail` (consola o SMTP).
-- Smart City: vista `/smartcity` (admin) + API `/deliveries`; mapa Leaflet/OpenStreetMap, ruta y ubicación simuladas, estados PENDIENTE/EN_CAMINO/ENTREGADO. Valida stock pero no usa GPS ni rutas reales.
+- Smart City: vista `/smartcity` (admin) + API `/deliveries`; mapa Leaflet/OpenStreetMap, dirección geocodificada con Photon y un marcador por domicilio. Valida stock pero no usa GPS ni rutas reales.
 
 ## Convenciones
 

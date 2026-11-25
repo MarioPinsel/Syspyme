@@ -68,11 +68,10 @@ El código de verificación aparece en la consola del backend elegido.
 Prototipo funcional en `/smartcity` (requiere sesión de administrador):
 
 - Mapa con Leaflet y OpenStreetMap.
-- Domicilio de prueba con destino y datos ficticios.
-- Ruta ilustrativa y marcador simulado del domiciliario.
-- Estados: pendiente, en camino, entregado.
+- Búsqueda de dirección con Photon y marcador en el punto encontrado.
+- Ajuste manual del punto haciendo clic en el mapa.
+- Lista de domicilios con estado: pendiente, en camino, entregado.
 - Validación de stock contra inventario.
-- Sin GPS real, seguimiento en vivo ni rutas pagas.
 
 La API vive en `/deliveries` y existe tanto en Node como en Spring Boot.
 
@@ -122,7 +121,7 @@ cd Frontend && npm run lint && npm run build
 2. **Frontend JavaScript → TypeScript** — completado (typecheck, lint y build en verde).
 3. **Backend Node/Express → Spring Boot** — completado en local; ambos backends conviven por ahora.
 4. Docker local con contenedores separados — completado.
-5. **Smart City** — completado en local (Leaflet/OpenStreetMap, ruta y datos simulados).
+5. **Smart City** — completado en local (Leaflet/OpenStreetMap y dirección geocodificada).
 6. Despliegue en OCI (proxy público + secretos + imágenes).
 
 Consulta `AGENTS.md` para las convenciones y trampas del repositorio.
