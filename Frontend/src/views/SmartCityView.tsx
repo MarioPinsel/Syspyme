@@ -34,17 +34,6 @@ interface GeocodeResult {
   label: string;
 }
 
-interface PhotonFeature {
-  geometry: { coordinates: [number, number] };
-  properties?: {
-    name?: string;
-    street?: string;
-    city?: string;
-    district?: string;
-    state?: string;
-  };
-}
-
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => ({
     "&": "&amp;",
@@ -56,30 +45,32 @@ function escapeHtml(value: string): string {
 }
 
 async function geocodeAddress(address: string): Promise<GeocodeResult | null> {
+  const query = /bogot/i.test(address) ? address : `${address}, Bogotá, Colombia`;
   const params = new URLSearchParams({
-    q: address,
+    format: "jsonv2",
     limit: "1",
-    lat: String(BOGOTA[0]),
-    lon: String(BOGOTA[1]),
+    countrycodes: "co",
+    viewbox: "-74.25,4.45,-73.95,4.85",
+    bounded: "1",
+    q: query,
   });
 
-  const response = await fetch(`https://photon.komoot.io/api/?${params.toString()}`, {
+  const response = await fetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`, {
     headers: { Accept: "application/json" },
   });
   if (!response.ok) {
     throw new Error(`Geocodificador no disponible (${response.status})`);
   }
 
-  const data = (await response.json()) as { features?: PhotonFeature[] };
-  const feature = data.features?.[0];
-  if (!feature) return null;
+  const data = (await response.json()) as Array<{ lat: string; lon: string; display_name: string }>;
+  const result = data[0];
+  if (!result) return null;
 
-  const [lng, lat] = feature.geometry.coordinates;
-  return {
-    lat,
-    lng,
-    label: feature.properties?.name ?? address,
-  };
+  const lat = Number(result.lat);
+  const lng = Number(result.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+
+  return { lat, lng, label: result.display_name.split(",")[0] ?? address };
 }
 
 export default function SmartCityView() {
@@ -399,32 +390,6 @@ export default function SmartCityView() {
                 </button>
               </div>
             </label>
-            <div className="smartcity-two-columns">
-              <label>
-                Latitud
-                <input
-                  type="number"
-                  step="0.0001"
-                  value={form.latitud}
-                  onChange={(event) => {
-                    setForm({ ...form, latitud: event.target.value });
-                    setNeedsGeocode(false);
-                  }}
-                />
-              </label>
-              <label>
-                Longitud
-                <input
-                  type="number"
-                  step="0.0001"
-                  value={form.longitud}
-                  onChange={(event) => {
-                    setForm({ ...form, longitud: event.target.value });
-                    setNeedsGeocode(false);
-                  }}
-                />
-              </label>
-            </div>
             <label>
               Producto
               <select

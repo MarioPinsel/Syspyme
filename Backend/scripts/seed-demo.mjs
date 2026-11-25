@@ -155,6 +155,12 @@ try {
     if (response.status !== 201) throw new Error(`Cliente: ${response.status} ${response.text}`);
   }
 
+  const resetDeliveries = process.argv.includes('--reset') || process.env.SEED_RESET === 'true';
+  if (resetDeliveries) {
+    await tenant.query('DELETE FROM entregas');
+    console.log('Domicilios anteriores eliminados.');
+  }
+
   const deliveries = await request('/deliveries', { method: 'GET', token });
   if (deliveries.status !== 200) {
     throw new Error(`Listado de domicilios: ${deliveries.status} ${deliveries.text}`);

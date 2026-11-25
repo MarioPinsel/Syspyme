@@ -48,6 +48,8 @@ Para crear datos de prueba fijos:
 ```bash
 cd Backend
 npm run seed:demo
+# Reiniciar los domicilios demo:
+npm run seed:demo -- --reset
 ```
 
 Credenciales:
