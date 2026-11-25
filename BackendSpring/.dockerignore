@@ -1,0 +1,12 @@
+target
+.env
+.env.*
+!.env.example
+tmp
+logs
+.git
+.gitignore
+Dockerfile
+.dockerignore
+README.md
+src/test

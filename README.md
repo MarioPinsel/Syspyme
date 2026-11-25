@@ -61,6 +61,25 @@ Password: Demo1234!
 
 El código de verificación aparece en la consola del backend elegido.
 
+## Docker local
+
+Para correr ambos backends y ambos frontends en contenedores:
+
+```bash
+docker compose up -d --build
+```
+
+| Servicio | URL |
+|---|---|
+| Frontend Node | `http://localhost:8081` |
+| Frontend Spring | `http://localhost:8082` |
+| Mailpit | `http://localhost:8025` |
+| PostgreSQL | `localhost:5433` |
+
+Cada frontend tiene su nginx con proxy `/api` hacia su backend. La base de Docker es independiente de la base local.
+
+Detalle: `docs/fase-3-docker.md`.
+
 ## Verificación
 
 ```bash
@@ -87,8 +106,8 @@ cd Frontend && npm run lint && npm run build
 1. **Local y sin Azure** — completado.
 2. **Frontend JavaScript → TypeScript** — completado (typecheck, lint y build en verde).
 3. **Backend Node/Express → Spring Boot** — completado en local; ambos backends conviven por ahora.
-4. Despliegue en OCI (proxy + contenedores separados para frontend y backend).
-5. Smart City (prototipo con Leaflet/OpenStreetMap y datos simulados).
-6. Docker (se hará cuando el proyecto esté estable, antes de OCI).
+4. Docker local con contenedores separados — completado.
+5. Despliegue en OCI (proxy público + secretos + imágenes).
+6. Smart City (prototipo con Leaflet/OpenStreetMap y datos simulados).
 
 Consulta `AGENTS.md` para las convenciones y trampas del repositorio.
