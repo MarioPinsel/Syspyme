@@ -2,7 +2,7 @@
 
 Syspyme: facturador POS educativo para mipymes colombianas. Hay tres piezas independientes: `Backend/` (API Express 5 original), `BackendSpring/` (nueva API Spring Boot 4 / Java 25) y `Frontend/` (React 19 + TypeScript + Vite 7). Durante la Fase 2, Node y Spring conviven para comparar paridad.
 
-Contexto de proyecto y acuerdos: `docs/contexto-proyecto-syspyme.md`. `docs/arquitectura-syspyme.md` describe la arquitectura actual y la evolución objetivo (OCI y Smart City). TypeScript y la Fase 2 Spring Boot están completos en local; Docker sigue pendiente.
+Contexto de proyecto y acuerdos: `docs/contexto-proyecto-syspyme.md`. `docs/arquitectura-syspyme.md` describe la arquitectura actual y la evolución objetivo (OCI y Smart City). TypeScript, Spring Boot y Docker local están completos; queda pendiente el despliegue en OCI.
 
 ## Puesta en marcha local
 
@@ -56,6 +56,15 @@ Frontend (desde `Frontend/`):
 - `npm run build` ejecuta `tsc --noEmit` antes de Vite; no lo saltes.
 - `npm start` sirve `dist/` con `Frontend/server.js` (puerto `PORT` o 8080); requiere `npm run build` antes.
 - Verificación recomendada: `npm run lint && npm run build`.
+
+## Docker local
+
+- `docker compose up -d --build` levanta PostgreSQL, Mailpit, ambos backends y dos frontends.
+- Frontend Node: `http://localhost:8081`; frontend Spring: `http://localhost:8082`.
+- Cada frontend tiene nginx con proxy `/api` hacia su backend; no dependen de CORS.
+- PostgreSQL de Docker: `localhost:5433`; volumen `syspyme_pgdata`.
+- Los `.env` locales no se copian a las imágenes; la configuración va en `compose.yaml`.
+- Detalle: `docs/fase-3-docker.md` (ignorado por git).
 
 ## Entorno
 
