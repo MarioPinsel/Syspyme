@@ -155,12 +155,86 @@ try {
     if (response.status !== 201) throw new Error(`Cliente: ${response.status} ${response.text}`);
   }
 
+  const deliveries = await request('/deliveries', { method: 'GET', token });
+  if (deliveries.status !== 200) {
+    throw new Error(`Listado de domicilios: ${deliveries.status} ${deliveries.text}`);
+  }
+  const existingDeliveries = deliveries.data?.data || [];
+  const demoDeliveries = [
+    {
+      clienteNombre: 'Cliente Demo Centro',
+      direccion: 'Calle 26 # 68-35, Bogotá',
+      latitud: 4.6486,
+      longitud: -74.0836,
+      productoCode: 'DEMO001',
+      cantidad: 2,
+      estadoFinal: 'PENDIENTE'
+    },
+    {
+      clienteNombre: 'Cliente Demo Norte',
+      direccion: 'Calle 72 # 10-34, Bogotá',
+      latitud: 4.6533,
+      longitud: -74.0836,
+      productoCode: 'DEMO002',
+      cantidad: 1,
+      estadoFinal: 'EN_CAMINO'
+    },
+    {
+      clienteNombre: 'Cliente Demo Sur',
+      direccion: 'Calle 26 Sur # 68-35, Bogotá',
+      latitud: 4.6438,
+      longitud: -74.0668,
+      productoCode: 'DEMO001',
+      cantidad: 1,
+      estadoFinal: 'ENTREGADO'
+    }
+  ];
+
+  let deliveryCount = existingDeliveries.length;
+  for (const demoDelivery of demoDeliveries) {
+    const current = existingDeliveries.find(
+      (item) => item.cliente_nombre === demoDelivery.clienteNombre
+    );
+
+    let delivery = current;
+    if (!delivery) {
+      const created = await request('/deliveries', {
+        token,
+        body: {
+          clienteNombre: demoDelivery.clienteNombre,
+          direccion: demoDelivery.direccion,
+          latitud: demoDelivery.latitud,
+          longitud: demoDelivery.longitud,
+          productoCode: demoDelivery.productoCode,
+          cantidad: demoDelivery.cantidad
+        }
+      });
+      if (created.status !== 201) {
+        throw new Error(`Domicilio ${demoDelivery.clienteNombre}: ${created.status} ${created.text}`);
+      }
+      delivery = created.data.data;
+      deliveryCount += 1;
+    }
+
+    if (delivery && demoDelivery.estadoFinal && delivery.estado !== demoDelivery.estadoFinal) {
+      const updated = await request(`/deliveries/${delivery.id}/status`, {
+        method: 'PATCH',
+        token,
+        body: { estado: demoDelivery.estadoFinal }
+      });
+      if (updated.status !== 200) {
+        throw new Error(`Estado ${demoDelivery.clienteNombre}: ${updated.status} ${updated.text}`);
+      }
+    }
+  }
+
   await tenant.end();
   console.log('Demo lista.');
   console.log(`  Empresa:  ${company}`);
   console.log(`  Usuario:  ${companyEmail}`);
   console.log(`  Handle:   ${adminHandle}`);
   console.log(`  Password: ${companyPassword}`);
+  console.log(`  Domicilios Smart City: ${deliveryCount}`);
   console.log('  El código de verificación aparece en la consola del backend o en tmp/mail.');
 } finally {
   await core.end();

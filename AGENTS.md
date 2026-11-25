@@ -40,7 +40,7 @@ Backend (desde `Backend/`):
 - `npm run db:init|db:start|db:stop` — atajos al script de PostgreSQL.
 - `npm test` — 11 pruebas de contrato con `node:test`; levanta su propio servidor en un puerto efímero y crea/limpia empresas de prueba.
 - `npm run smoke` — recorrido end-to-end contra un backend ya levantado.
-- `npm run seed:demo` — crea la empresa demo `Demo SAS` / `demo@syspyme.local` / `Demo1234!`; acepta `SEED_BASE_URL`.
+- `npm run seed:demo` — crea la empresa demo `Demo SAS` / `demo@syspyme.local` / `Demo1234!` con productos, cliente y domicilios Smart City; acepta `SEED_BASE_URL`.
 - No hay lint ni typecheck de backend.
 
 Backend Spring (desde `BackendSpring/`):
