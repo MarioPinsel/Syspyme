@@ -61,6 +61,19 @@ Password: Demo1234!
 
 El código de verificación aparece en la consola del backend elegido.
 
+## Smart City
+
+Prototipo funcional en `/smartcity` (requiere sesión de administrador):
+
+- Mapa con Leaflet y OpenStreetMap.
+- Domicilio de prueba con destino y datos ficticios.
+- Ruta ilustrativa y marcador simulado del domiciliario.
+- Estados: pendiente, en camino, entregado.
+- Validación de stock contra inventario.
+- Sin GPS real, seguimiento en vivo ni rutas pagas.
+
+La API vive en `/deliveries` y existe tanto en Node como en Spring Boot.
+
 ## Docker local
 
 Para correr ambos backends y ambos frontends en contenedores:
@@ -88,8 +101,8 @@ cd BackendSpring && ./mvnw test
 cd Frontend && npm run lint && npm run build
 ```
 
-- `Backend/npm test`: 10 pruebas de contrato.
-- `BackendSpring/./mvnw test`: 14 pruebas con Spring Boot (auth, roles, multi-tenant, CRUD, ventas, errores, CORS y rate limit).
+- `Backend/npm test`: 11 pruebas de contrato, incluido Smart City.
+- `BackendSpring/./mvnw test`: 15 pruebas con Spring Boot (auth, roles, multi-tenant, CRUD, ventas, Smart City, errores, CORS y rate limit).
 - El smoke de Node también puede apuntar a Spring:
   `cd Backend && SMOKE_BASE_URL=http://localhost:8080 node scripts/smoke.mjs`.
 
@@ -107,7 +120,7 @@ cd Frontend && npm run lint && npm run build
 2. **Frontend JavaScript → TypeScript** — completado (typecheck, lint y build en verde).
 3. **Backend Node/Express → Spring Boot** — completado en local; ambos backends conviven por ahora.
 4. Docker local con contenedores separados — completado.
-5. Despliegue en OCI (proxy público + secretos + imágenes).
-6. Smart City (prototipo con Leaflet/OpenStreetMap y datos simulados).
+5. **Smart City** — completado en local (Leaflet/OpenStreetMap, ruta y datos simulados).
+6. Despliegue en OCI (proxy público + secretos + imágenes).
 
 Consulta `AGENTS.md` para las convenciones y trampas del repositorio.

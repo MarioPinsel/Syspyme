@@ -222,3 +222,28 @@ export const deleteSaleValidation = [
         .notEmpty().withMessage('El ID de la factura es obligatorio')
         .isInt({ gt: 0 }).withMessage('El ID debe ser un número entero positivo')
 ]
+export const createDeliveryValidation = [
+    body('clienteNombre')
+        .trim()
+        .notEmpty().withMessage('El nombre del cliente es obligatorio.')
+        .isLength({ max: 100 }).withMessage('El nombre no puede tener más de 100 caracteres.'),
+    body('direccion')
+        .trim()
+        .notEmpty().withMessage('La dirección es obligatoria.')
+        .isLength({ max: 150 }).withMessage('La dirección no puede tener más de 150 caracteres.'),
+    body('latitud')
+        .isFloat({ min: -90, max: 90 }).withMessage('La latitud debe estar entre -90 y 90.'),
+    body('longitud')
+        .isFloat({ min: -180, max: 180 }).withMessage('La longitud debe estar entre -180 y 180.'),
+    body('productoCode')
+        .notEmpty().withMessage('El código del producto es obligatorio.')
+        .isAlphanumeric().withMessage('El código debe ser alfanumérico.'),
+    body('cantidad')
+        .isInt({ gt: 0 }).withMessage('La cantidad debe ser un entero mayor a 0.')
+];
+
+export const updateDeliveryStatusValidation = [
+    body('estado')
+        .isIn(['PENDIENTE', 'EN_CAMINO', 'ENTREGADO'])
+        .withMessage('Estado de domicilio inválido.')
+];

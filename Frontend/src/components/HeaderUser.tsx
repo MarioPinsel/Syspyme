@@ -12,6 +12,7 @@ export default function HeaderUser() {
                 <Link to="/">Inicio</Link>
                 <Link to="/dashboard">Dashboard</Link>
                 <Link to="/inventory">Inventario</Link>
+                <Link to="/smartcity">Smart City</Link>
                 <button onClick={logout}>Cerrar Sesión</button>
             </nav>
 

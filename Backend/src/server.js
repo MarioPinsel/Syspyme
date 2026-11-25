@@ -5,6 +5,7 @@ import inventoryRouter from './routes/inventoryRouter.js'
 import customersRouter from './routes/customersRouter.js';
 import salesRouter from './routes/salesRouter.js'
 import statsRouter from './routes/statsRouter.js';
+import deliveriesRouter from './routes/deliveriesRouter.js';
 import { pool } from './config/conectionCore.js';
 import { corsConfig } from './config/cors.js';
 
@@ -34,6 +35,7 @@ app.use('/inventory', inventoryRouter)
 app.use('/customers', customersRouter)
 app.use('/sales', salesRouter)
 app.use('/dashboard', statsRouter)
+app.use('/deliveries', deliveriesRouter)
 
 app.use((err, req, res, next) => {
     if (res.headersSent) return next(err);

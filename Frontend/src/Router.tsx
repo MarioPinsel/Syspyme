@@ -21,6 +21,7 @@ import BorrarProducto from "./views/Inventory/BorrarProducto";
 import AgregarProducto from "./views/Inventory/AgregarProducto";
 import RegistrarEmpleado from "./views/Admin/RegisterEmployee";
 import BuscarFactura from "./views/Sales/BuscarFactura";
+import SmartCityView from "./views/SmartCityView";
 
 import RequireAuth from "./components/RequireAuth";
 
@@ -57,6 +58,10 @@ export default function Router() {
             <Route path="actualizarproduct" element={<ActualizarProduct />} />
             <Route path="deleteProduct" element={<BorrarProducto />} />
             <Route path="agregarProduct" element={<AgregarProducto />} />
+          </Route>
+
+          <Route path="/smartcity" element={<Common />}>
+            <Route index element={<SmartCityView />} />
           </Route>
         </Route>
 

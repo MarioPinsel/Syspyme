@@ -38,14 +38,14 @@ npm run dev:spring   # o dev:node
 Backend (desde `Backend/`):
 - `npm run dev` — nodemon, puerto `PORT` (default 3000). `npm start` — node directo.
 - `npm run db:init|db:start|db:stop` — atajos al script de PostgreSQL.
-- `npm test` — suite de contrato con `node:test`; levanta su propio servidor en un puerto efímero y crea/limpia empresas de prueba.
+- `npm test` — 11 pruebas de contrato con `node:test`; levanta su propio servidor en un puerto efímero y crea/limpia empresas de prueba.
 - `npm run smoke` — recorrido end-to-end contra un backend ya levantado.
 - `npm run seed:demo` — crea la empresa demo `Demo SAS` / `demo@syspyme.local` / `Demo1234!`; acepta `SEED_BASE_URL`.
 - No hay lint ni typecheck de backend.
 
 Backend Spring (desde `BackendSpring/`):
 - `./mvnw spring-boot:run` — API en `PORT` (default 8080).
-- `./mvnw test` — 14 pruebas de contrato/paridad contra PostgreSQL local.
+- `./mvnw test` — 15 pruebas de contrato/paridad contra PostgreSQL local, incluido Smart City.
 - `./mvnw -q -DskipTests package` — empaqueta el JAR.
 - Requiere Java 25 y el mismo PostgreSQL local; usa las mismas variables `DB_*`, `JWT_SECRET`, `MAIL_*`.
 
@@ -82,6 +82,7 @@ Frontend (desde `Frontend/`):
 - Login en dos pasos: contraseña → código de 6 dígitos (correo consola/`tmp/mail`) → `/auth/verify-login` devuelve JWT de 1 día.
 - Ventas consumen inventario FIFO por `fecha_ingreso ASC` dentro de una transacción (`config/transaction.js`). IVA fijo 19%. CUFE es simulación SHA-384, sin DIAN.
 - Factura: venta → XML UBL (`utils/generatexml.js`) → PDF + XML en ZIP (`utils/sendFacturaEmail.js`). El correo sale por `sendMail` (consola o SMTP).
+- Smart City: vista `/smartcity` (admin) + API `/deliveries`; mapa Leaflet/OpenStreetMap, ruta y ubicación simuladas, estados PENDIENTE/EN_CAMINO/ENTREGADO. Valida stock pero no usa GPS ni rutas reales.
 
 ## Convenciones
 

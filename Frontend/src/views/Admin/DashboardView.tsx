@@ -3,7 +3,7 @@ import api from "../../config/axios";
 import Cookies from "js-cookie";
 import { Link } from "react-router-dom";
 import "../../styles/Views/DashboardView.css";
-import { Package, PlusSquare, Users, FileText, PlusCircle, Receipt } from "lucide-react";
+import { Package, PlusSquare, Users, FileText, PlusCircle, Receipt, MapPinned } from "lucide-react";
 import type { DashboardStats } from "../../types/api";
 
 export default function DashboardView() {
@@ -64,6 +64,11 @@ export default function DashboardView() {
             <Link to="/sales/BuscarFactura" className="action-card">
               <Receipt size={28} />
               <p>Buscar Factura</p>
+             </Link>
+
+            <Link to="/smartcity" className="action-card">
+              <MapPinned size={28} />
+              <p>Smart City · Domicilios</p>
              </Link>
           
           </div>

@@ -86,3 +86,16 @@ ALTER TABLE facturas ALTER COLUMN impuestos TYPE NUMERIC(12,2);
 ALTER TABLE facturas ALTER COLUMN precio_total TYPE NUMERIC(12,2);
 ALTER TABLE detalles_factura ALTER COLUMN valor_unitario TYPE NUMERIC(12,2);
 ALTER TABLE detalles_factura ALTER COLUMN total TYPE NUMERIC(12,2);
+
+CREATE TABLE IF NOT EXISTS entregas (
+  id SERIAL PRIMARY KEY,
+  cliente_nombre VARCHAR(100) NOT NULL,
+  direccion VARCHAR(150) NOT NULL,
+  latitud NUMERIC(10,7) NOT NULL,
+  longitud NUMERIC(10,7) NOT NULL,
+  producto_codigo VARCHAR(20) NOT NULL,
+  cantidad INT NOT NULL,
+  estado VARCHAR(20) NOT NULL DEFAULT 'PENDIENTE',
+  creado_en TIMESTAMP DEFAULT (NOW() AT TIME ZONE 'America/Bogota'),
+  actualizado_en TIMESTAMP DEFAULT (NOW() AT TIME ZONE 'America/Bogota')
+);

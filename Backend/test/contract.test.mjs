@@ -106,6 +106,48 @@ test('contrato local', async (t) => {
         assert.ok(listed.data.some((item) => item.product.codigo === productCode));
     });
 
+    await t.test('crea y actualiza domicilio simulado', async () => {
+        const created = await request(baseUrl, '/deliveries', {
+            token,
+            body: {
+                clienteNombre: 'Cliente Smart City',
+                direccion: 'Calle 26 # 68-35, Bogotá',
+                latitud: 4.6486,
+                longitud: -74.0836,
+                productoCode: productCode,
+                cantidad: 2
+            }
+        });
+        assert.equal(created.status, 201);
+        assert.equal(created.data.data.estado, 'PENDIENTE');
+
+        const list = await request(baseUrl, '/deliveries', { method: 'GET', token });
+        assert.equal(list.status, 200);
+        assert.equal(list.data.data.length, 1);
+
+        const updated = await request(baseUrl, `/deliveries/${created.data.data.id}/status`, {
+            method: 'PATCH',
+            token,
+            body: { estado: 'EN_CAMINO' }
+        });
+        assert.equal(updated.status, 200);
+        assert.equal(updated.data.data.estado, 'EN_CAMINO');
+
+        const invalid = await fetch(`${baseUrl}/deliveries`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({
+                clienteNombre: 'Sin stock',
+                direccion: 'Bogotá',
+                latitud: 4.6486,
+                longitud: -74.0836,
+                productoCode: productCode,
+                cantidad: 999
+            })
+        });
+        assert.equal(invalid.status, 409);
+    });
+
     await t.test('crea venta con montos correctos y descuenta FIFO', async () => {
         const sale = await request(baseUrl, '/sales/createSale', {
             token,

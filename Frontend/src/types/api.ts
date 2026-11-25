@@ -102,3 +102,33 @@ export interface CreateSaleResponse {
   receiptId?: number;
   emailSent?: boolean;
 }
+
+export type DeliveryStatus = "PENDIENTE" | "EN_CAMINO" | "ENTREGADO";
+
+export interface Delivery {
+  id: number;
+  cliente_nombre: string;
+  direccion: string;
+  latitud: number | string;
+  longitud: number | string;
+  producto_codigo: string;
+  cantidad: number;
+  estado: DeliveryStatus;
+  creado_en?: string;
+  actualizado_en?: string;
+}
+
+export interface CreateDeliveryPayload {
+  clienteNombre: string;
+  direccion: string;
+  latitud: number;
+  longitud: number;
+  productoCode: string;
+  cantidad: number;
+}
+
+export interface DeliveryResponse {
+  success: boolean;
+  message?: string;
+  data: Delivery | Delivery[];
+}

@@ -49,7 +49,7 @@ En modo `console`, los correos y las facturas se guardan en `BackendSpring/tmp/m
 ./mvnw test
 ```
 
-Incluye 14 pruebas: contrato completo, roles, multi-tenant, CRUD de clientes/productos, códigos inválidos/expirados, validaciones, CORS, 404, JSON inválido y rate limit.
+Incluye 15 pruebas: contrato completo, roles, multi-tenant, CRUD de clientes/productos, códigos inválidos/expirados, validaciones, CORS, 404, JSON inválido, rate limit y domicilios Smart City.
 
 También se puede ejecutar el smoke de Node contra Spring Boot:
 
@@ -67,6 +67,7 @@ src/main/java/com/syspyme/
   customer/    clientes
   inventory/   productos e inventario FIFO
   sale/        ventas, CUFE, XML, PDF y HTML
+  delivery/    domicilios simulados Smart City
   mail/        consola/SMTP
   security/    filtros JWT, roles y rate limit
   tenant/      creación y pools de BD por empresa
