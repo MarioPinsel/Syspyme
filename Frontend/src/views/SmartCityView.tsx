@@ -31,6 +31,16 @@ const STATUS_LABEL: Record<DeliveryStatus, string> = {
   ENTREGADO: "Entregado",
 };
 
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[character] ?? character);
+}
+
 interface ProductOption {
   code: string;
   label: string;
@@ -40,7 +50,7 @@ interface ProductOption {
 export default function SmartCityView() {
   const mapContainer = useRef<HTMLDivElement | null>(null);
   const map = useRef<L.Map | null>(null);
-  const destinationMarker = useRef<L.Marker | null>(null);
+  const deliveryLayer = useRef<L.LayerGroup | null>(null);
   const courierMarker = useRef<L.Marker | null>(null);
 
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
@@ -82,6 +92,8 @@ export default function SmartCityView() {
       dashArray: "6 8",
     }).addTo(instance);
 
+    deliveryLayer.current = L.layerGroup().addTo(instance);
+
     courierMarker.current = L.marker(ROUTE[0], {
       icon: L.divIcon({
         className: "courier-marker",
@@ -91,22 +103,58 @@ export default function SmartCityView() {
       }),
     }).addTo(instance);
 
-    destinationMarker.current = L.marker(BOGOTA, {
-      icon: L.divIcon({
-        className: "destination-marker",
-        html: "📍",
-        iconSize: [30, 30],
-        iconAnchor: [15, 28],
-      }),
-    }).addTo(instance);
+    const handleMapClick = (event: L.LeafletMouseEvent) => {
+      setForm((current) => ({
+        ...current,
+        latitud: event.latlng.lat.toFixed(6),
+        longitud: event.latlng.lng.toFixed(6),
+      }));
+      toast.info("Coordenadas actualizadas. Completa el domicilio y guárdalo.");
+    };
+    instance.on("click", handleMapClick);
+
+    const handleResize = () => instance.invalidateSize();
+    window.addEventListener("resize", handleResize);
+    window.setTimeout(() => instance.invalidateSize(), 150);
 
     map.current = instance;
 
     return () => {
+      instance.off("click", handleMapClick);
+      window.removeEventListener("resize", handleResize);
       instance.remove();
       map.current = null;
+      deliveryLayer.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const layer = deliveryLayer.current;
+    if (!layer) return;
+    layer.clearLayers();
+
+    for (const delivery of deliveries) {
+      const lat = Number(delivery.latitud);
+      const lng = Number(delivery.longitud);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+
+      const marker = L.marker([lat, lng], {
+        icon: L.divIcon({
+          className: `delivery-pin ${delivery.estado.toLowerCase()}`,
+          html: `<span>${delivery.id}</span>`,
+          iconSize: [30, 30],
+          iconAnchor: [15, 15],
+        }),
+      });
+      marker.bindPopup(
+        `<strong>#${delivery.id} · ${escapeHtml(delivery.cliente_nombre)}</strong><br>` +
+        `${escapeHtml(delivery.direccion)}<br>` +
+        `${STATUS_LABEL[delivery.estado]}`
+      );
+      marker.on("click", () => setSelectedId(delivery.id));
+      marker.addTo(layer);
+    }
+  }, [deliveries]);
 
   useEffect(() => {
     const instance = map.current;
@@ -116,8 +164,8 @@ export default function SmartCityView() {
     const lat = Number(current.latitud);
     const lng = Number(current.longitud);
     if (Number.isFinite(lat) && Number.isFinite(lng)) {
-      destinationMarker.current?.setLatLng([lat, lng]);
-      instance.flyTo([lat, lng], 14, { duration: 0.8 });
+      instance.invalidateSize();
+      instance.flyTo([lat, lng], 15, { duration: 0.8 });
     }
 
     const statusIndex = current.estado === "ENTREGADO"
@@ -209,7 +257,7 @@ export default function SmartCityView() {
         headers: { Authorization: `Bearer ${token()}` },
       });
       const created = Array.isArray(data.data) ? data.data[0] : data.data;
-      toast.success("Domicilio creado en modo simulación.");
+      toast.success("Domicilio creado correctamente.");
       if (created) {
         setDeliveries((current) => [created, ...current]);
         setSelectedId(created.id);
@@ -247,27 +295,26 @@ export default function SmartCityView() {
     <main className="smartcity-page">
       <header className="smartcity-header">
         <div>
-          <p className="smartcity-eyebrow">Prototipo académico · datos simulados</p>
+          <p className="smartcity-eyebrow">Domicilios y logística</p>
           <h1>Smart City · Domicilios</h1>
           <p className="smartcity-subtitle">
-            Ruta ilustrativa, ubicación simulada y relación con inventario. Sin GPS real ni seguimiento en vivo.
+            Crea domicilios, revisa la ruta y actualiza el estado del pedido. Haz clic en el mapa para elegir el destino.
           </p>
         </div>
-        <span className="simulation-badge">SIMULACIÓN</span>
       </header>
 
       <section className="smartcity-grid">
         <div className="smartcity-map-card">
           <div ref={mapContainer} className="smartcity-map" />
           <div className="map-legend">
-            <span>🚚 Domiciliario simulado</span>
-            <span>📍 Destino de prueba</span>
-            <span>── Ruta ilustrativa</span>
+            <span>🚚 Domiciliario</span>
+            <span>📍 Destino</span>
+            <span>── Ruta</span>
           </div>
         </div>
 
         <aside className="smartcity-panel">
-          <h2>Nuevo domicilio de prueba</h2>
+          <h2>Nuevo domicilio</h2>
           <form onSubmit={handleCreate} className="smartcity-form">
             <label>
               Cliente
@@ -329,13 +376,13 @@ export default function SmartCityView() {
               />
             </label>
             <button type="submit" disabled={saving} className="smartcity-primary">
-              {saving ? "Creando..." : "Crear domicilio simulado"}
+              {saving ? "Creando..." : "Crear domicilio"}
             </button>
           </form>
 
           <div className="simulation-controls">
             <button type="button" onClick={() => moveCourier(routeIndex + 1)}>
-              Avanzar simulación
+              Avanzar recorrido
             </button>
             <button type="button" onClick={() => moveCourier(0)}>
               Reiniciar
@@ -375,7 +422,7 @@ export default function SmartCityView() {
             </div>
           </div>
         ) : (
-          <p className="empty-state">Crea un domicilio de prueba para verlo en el mapa.</p>
+          <p className="empty-state">Crea un domicilio para verlo en el mapa.</p>
         )}
 
         <div className="delivery-list">

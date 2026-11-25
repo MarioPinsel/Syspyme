@@ -306,3 +306,30 @@
     min-height: 360px;
   }
 }
+
+.delivery-pin {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: #0b3954;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 3px 8px rgba(11, 57, 84, 0.35);
+}
+
+.delivery-pin.pendiente {
+  background: #f0b429;
+  color: #3d2b00;
+}
+
+.delivery-pin.en_camino {
+  background: #2b75d2;
+}
+
+.delivery-pin.entregado {
+  background: #00a88d;
+}
