@@ -183,7 +183,7 @@ try {
       longitud: -74.0836,
       productoCode: 'DEMO002',
       cantidad: 1,
-      estadoFinal: 'EN_CAMINO'
+      estadoFinal: 'PENDIENTE'
     },
     {
       clienteNombre: 'Cliente Demo Sur',

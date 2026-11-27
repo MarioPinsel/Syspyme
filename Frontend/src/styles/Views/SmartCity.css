@@ -61,6 +61,7 @@
 }
 
 .smartcity-map-card {
+  position: relative;
   overflow: hidden;
 }
 
@@ -78,6 +79,46 @@
   color: #5f6b7a;
   font-size: 12px;
   border-top: 1px solid #eef2f6;
+}
+
+.map-legend-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: #f0b429;
+}
+
+.map-legend-dot.en_camino {
+  background: #2b75d2;
+}
+
+.map-legend-dot.entregado {
+  background: #00a88d;
+}
+
+.map-controls {
+  position: absolute;
+  z-index: 700;
+  top: 12px;
+  right: 12px;
+}
+
+.map-controls button {
+  border: 1px solid #cfd8e3;
+  border-radius: 7px;
+  padding: 8px 11px;
+  background: #fff;
+  color: #0b3954;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(11, 57, 84, 0.18);
+}
+
+.map-controls button:hover {
+  background: #f4f8fb;
 }
 
 .smartcity-panel {
@@ -210,6 +251,7 @@
 
 .delivery-detail {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 20px;
   align-items: flex-start;
@@ -217,6 +259,11 @@
   border: 1px solid #e3e8ee;
   border-radius: 10px;
   padding: 14px;
+}
+
+.delivery-detail > div:first-child {
+  flex: 1;
+  min-width: 180px;
 }
 
 .delivery-detail p {
@@ -242,6 +289,22 @@
 .status-pill.entregado {
   background: #e8fff9;
   color: #007d68;
+}
+
+.delivery-complete {
+  border: 1px solid #00a88d;
+  border-radius: 7px;
+  padding: 7px 10px;
+  background: #00a88d;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.delivery-complete:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
 .delivery-actions {

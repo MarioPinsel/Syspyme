@@ -19,7 +19,7 @@ const BOGOTA: [number, number] = [4.6486, -74.0836];
 const STATUS_LABEL: Record<DeliveryStatus, string> = {
   PENDIENTE: "Pendiente",
   EN_CAMINO: "En camino",
-  ENTREGADO: "Entregado",
+  ENTREGADO: "Completado",
 };
 
 interface ProductOption {
@@ -42,6 +42,31 @@ function escapeHtml(value: string): string {
     '"': "&quot;",
     "'": "&#39;",
   })[character] ?? character);
+}
+
+function getDeliveryCoordinates(deliveries: Delivery[]): L.LatLngTuple[] {
+  return deliveries.flatMap((delivery) => {
+    const lat = Number(delivery.latitud);
+    const lng = Number(delivery.longitud);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return [];
+    return [[lat, lng]];
+  });
+}
+
+function fitMapToDeliveries(instance: L.Map, deliveries: Delivery[]) {
+  const coordinates = getDeliveryCoordinates(deliveries);
+  instance.invalidateSize();
+
+  if (coordinates.length === 0) {
+    instance.setView(BOGOTA, 13);
+  } else if (coordinates.length === 1) {
+    instance.setView(coordinates[0], 14);
+  } else {
+    instance.fitBounds(L.latLngBounds(coordinates), {
+      padding: [36, 36],
+      maxZoom: 14,
+    });
+  }
 }
 
 async function geocodeAddress(address: string): Promise<GeocodeResult | null> {
@@ -78,11 +103,13 @@ export default function SmartCityView() {
   const map = useRef<L.Map | null>(null);
   const deliveryLayer = useRef<L.LayerGroup | null>(null);
   const previewMarker = useRef<L.Marker | null>(null);
+  const deliveryMarkers = useRef(new Map<number, L.Marker>());
 
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [products, setProducts] = useState<ProductOption[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [updatingDeliveryId, setUpdatingDeliveryId] = useState<number | null>(null);
   const [geocoding, setGeocoding] = useState(false);
   const [needsGeocode, setNeedsGeocode] = useState(true);
   const [form, setForm] = useState({
@@ -117,6 +144,7 @@ export default function SmartCityView() {
   useEffect(() => {
     if (!mapContainer.current || map.current) return;
 
+    const markers = deliveryMarkers.current;
     const instance = L.map(mapContainer.current).setView(BOGOTA, 13);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -124,6 +152,11 @@ export default function SmartCityView() {
     }).addTo(instance);
 
     deliveryLayer.current = L.layerGroup().addTo(instance);
+
+    const resizeObserver = new ResizeObserver(() => {
+      instance.invalidateSize({ pan: false });
+    });
+    resizeObserver.observe(mapContainer.current);
 
     const handleMapClick = (event: L.LeafletMouseEvent) => {
       const lat = event.latlng.lat;
@@ -138,19 +171,16 @@ export default function SmartCityView() {
     };
     instance.on("click", handleMapClick);
 
-    const handleResize = () => instance.invalidateSize();
-    window.addEventListener("resize", handleResize);
-    window.setTimeout(() => instance.invalidateSize(), 150);
-
     map.current = instance;
 
     return () => {
       instance.off("click", handleMapClick);
-      window.removeEventListener("resize", handleResize);
+      resizeObserver.disconnect();
       instance.remove();
       map.current = null;
       deliveryLayer.current = null;
       previewMarker.current = null;
+      markers.clear();
     };
   }, []);
 
@@ -158,6 +188,7 @@ export default function SmartCityView() {
     const layer = deliveryLayer.current;
     if (!layer) return;
     layer.clearLayers();
+    deliveryMarkers.current.clear();
 
     for (const delivery of deliveries) {
       const lat = Number(delivery.latitud);
@@ -179,7 +210,10 @@ export default function SmartCityView() {
       );
       marker.on("click", () => setSelectedId(delivery.id));
       marker.addTo(layer);
+      deliveryMarkers.current.set(delivery.id, marker);
     }
+
+    if (map.current) fitMapToDeliveries(map.current, deliveries);
   }, [deliveries]);
 
   useEffect(() => {
@@ -192,6 +226,7 @@ export default function SmartCityView() {
     if (Number.isFinite(lat) && Number.isFinite(lng)) {
       instance.invalidateSize();
       instance.flyTo([lat, lng], 16, { duration: 0.8 });
+      deliveryMarkers.current.get(current.id)?.openPopup();
     }
   }, [selectedId, deliveries]);
 
@@ -228,7 +263,6 @@ export default function SmartCityView() {
           ? deliveriesResponse.data.data
           : [];
         setDeliveries(data);
-        setSelectedId((current) => current ?? data[0]?.id ?? null);
       } catch (error) {
         toast.error(getApiErrorMessage(error, "No se pudo cargar Smart City."));
       }
@@ -341,6 +375,27 @@ export default function SmartCityView() {
     }
   };
 
+  const handleComplete = async (delivery: Delivery) => {
+    if (delivery.estado !== "PENDIENTE" || updatingDeliveryId !== null) return;
+
+    setUpdatingDeliveryId(delivery.id);
+    try {
+      const { data } = await api.patch<{ success: boolean; data: Delivery }>(
+        `/deliveries/${delivery.id}/status`,
+        { estado: "ENTREGADO" },
+        { headers: { Authorization: `Bearer ${token()}` } },
+      );
+      setDeliveries((current) =>
+        current.map((item) => item.id === delivery.id ? data.data : item),
+      );
+      toast.success("Pedido marcado como completado.");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "No se pudo completar el pedido."));
+    } finally {
+      setUpdatingDeliveryId(null);
+    }
+  };
+
   return (
     <main className="smartcity-page">
       <header className="smartcity-header">
@@ -356,8 +411,15 @@ export default function SmartCityView() {
       <section className="smartcity-grid">
         <div className="smartcity-map-card">
           <div ref={mapContainer} className="smartcity-map" />
+          <div className="map-controls">
+            <button type="button" onClick={() => map.current && fitMapToDeliveries(map.current, deliveries)}>
+              Ver todos
+            </button>
+          </div>
           <div className="map-legend">
-            <span>📍 Domicilio</span>
+            <span><i className="map-legend-dot pendiente" />Pendiente</span>
+            <span><i className="map-legend-dot en_camino" />En camino</span>
+            <span><i className="map-legend-dot entregado" />Completado</span>
             <span>🏠 Dirección buscada</span>
             <span>Haz clic en el mapa para ajustar el punto</span>
           </div>
@@ -443,9 +505,21 @@ export default function SmartCityView() {
             <span className={`status-pill ${selected.estado.toLowerCase()}`}>
               {STATUS_LABEL[selected.estado]}
             </span>
+            {selected.estado === "PENDIENTE" && (
+              <button
+                type="button"
+                className="delivery-complete"
+                onClick={() => handleComplete(selected)}
+                disabled={updatingDeliveryId === selected.id}
+              >
+                {updatingDeliveryId === selected.id ? "Completando..." : "Marcar como completado"}
+              </button>
+            )}
           </div>
         ) : (
-          <p className="empty-state">Crea un domicilio para verlo en el mapa.</p>
+          <p className="empty-state">
+            Selecciona un domicilio de la lista o un marcador para ver sus detalles.
+          </p>
         )}
 
         <div className="delivery-list">

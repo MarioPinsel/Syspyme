@@ -61,7 +61,7 @@ Handle:   demo
 Password: Demo1234!
 ```
 
-También crea productos `DEMO001`/`DEMO002`, el cliente `1012345678` y tres domicilios Smart City con estados pendiente, en camino y entregado.
+También crea productos `DEMO001`/`DEMO002`, el cliente `1012345678` y tres domicilios Smart City con estados pendiente, pendiente y entregado.
 
 El código de verificación aparece en la consola del backend elegido.
 
