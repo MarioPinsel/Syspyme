@@ -1,0 +1,4 @@
+syspyme.duckdns.org {
+    encode gzip
+    reverse_proxy frontend-spring:80
+}
