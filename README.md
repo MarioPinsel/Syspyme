@@ -1,6 +1,11 @@
 # Syspyme
 
-Facturador POS educativo para mipymes colombianas. Corre **100% en local** con PostgreSQL 16 y un frontend React + TypeScript. Azure fue retirado del proyecto.
+Facturador POS educativo para mipymes colombianas con PostgreSQL 16 y frontend React + TypeScript. Corre en local y está desplegado en OCI:
+
+- App: <https://syspyme.duckdns.org> (Spring Boot + Caddy con HTTPS automático).
+- Correos y códigos: <http://syspyme.duckdns.org:8025> (Mailpit).
+
+Azure fue retirado del proyecto.
 
 Hay dos backends separados y ambos son funcionales:
 
@@ -72,7 +77,7 @@ Prototipo funcional en `/smartcity` (requiere sesión de administrador):
 - Mapa con Leaflet y OpenStreetMap.
 - Búsqueda de dirección con Photon y marcador en el punto encontrado.
 - Ajuste manual del punto haciendo clic en el mapa.
-- Lista de domicilios con estado: pendiente, en camino, entregado.
+- Lista de domicilios con estado: pendiente y completado; la interfaz pasa de pendiente a completado.
 - Validación de stock contra inventario.
 
 La API vive en `/deliveries` y existe tanto en Node como en Spring Boot.
@@ -95,6 +100,23 @@ docker compose up -d --build
 Cada frontend tiene su nginx con proxy `/api` hacia su backend. La base de Docker es independiente de la base local.
 
 Detalle: `docs/fase-3-docker.md`.
+
+## Despliegue OCI
+
+El entorno público corre en una instancia `VM.Standard.A1.Flex` (aarch64, 1 OCPU / 6 GB) en `mx-queretaro-1`, con Docker Compose:
+
+- `db` (PostgreSQL 16), `mailpit`, `backend-spring`, `frontend-spring` (nginx) y `caddy`.
+- Solo se publica el frontend Spring; Node no se despliega allí.
+- Las imágenes se compilan para aarch64 y se cargan con `docker load`; el compose de despliegue usa `--no-build`.
+
+```bash
+# En la instancia
+cd /home/opc/syspyme/deploy/oci
+./install.sh          # levanta el stack con las imágenes cargadas
+./seed.sh --reset     # recrea la empresa demo y los domicilios
+```
+
+Detalle y operación: `deploy/oci/README.md`.
 
 ## Verificación
 
@@ -124,6 +146,6 @@ cd Frontend && npm run lint && npm run build
 3. **Backend Node/Express → Spring Boot** — completado en local; ambos backends conviven por ahora.
 4. Docker local con contenedores separados — completado.
 5. **Smart City** — completado en local (Leaflet/OpenStreetMap y dirección geocodificada).
-6. Despliegue en OCI (proxy público + secretos + imágenes).
+6. **Despliegue en OCI** — completado (instancia A1, Docker Compose, Caddy con HTTPS, Mailpit y seed demo).
 
-Consulta `AGENTS.md` para las convenciones y trampas del repositorio.
+Consulta `AGENTS.md` para las convenciones y trampas del repositorio, e `INICIO_IA.md` para el paquete de contexto que se entrega a un asistente de IA.

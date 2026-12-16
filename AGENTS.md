@@ -2,7 +2,9 @@
 
 Syspyme: facturador POS educativo para mipymes colombianas. Hay tres piezas independientes: `Backend/` (API Express 5 original), `BackendSpring/` (nueva API Spring Boot 4 / Java 25) y `Frontend/` (React 19 + TypeScript + Vite 7). Durante la Fase 2, Node y Spring conviven para comparar paridad.
 
-Contexto de proyecto y acuerdos: `docs/contexto-proyecto-syspyme.md`. `docs/arquitectura-syspyme.md` describe la arquitectura actual y la evolución objetivo (OCI y Smart City). TypeScript, Spring Boot y Docker local están completos; queda pendiente el despliegue en OCI.
+Contexto de proyecto y acuerdos: `docs/contexto-proyecto-syspyme.md`. `docs/arquitectura-syspyme.md` describe la arquitectura actual y la evolución objetivo (OCI y Smart City). TypeScript, Spring Boot, Docker local, Smart City y el despliegue en OCI están completos.
+
+Paquete de contexto para asistentes de IA: `INICIO_IA.md` (resumen, comandos, contrato de API, despliegue, Git y un prompt listo para copiar).
 
 ## Puesta en marcha local
 
@@ -66,6 +68,24 @@ Frontend (desde `Frontend/`):
 - Los `.env` locales no se copian a las imágenes; la configuración va en `compose.yaml`.
 - Detalle: `docs/fase-3-docker.md` (ignorado por git).
 
+## Despliegue OCI
+
+- App pública: `https://syspyme.duckdns.org` (Caddy con HTTPS automático).
+- Correos y códigos: `http://syspyme.duckdns.org:8025` (Mailpit).
+- Infraestructura: `mx-queretaro-1`, `VM.Standard.A1.Flex` (aarch64), 1 OCPU / 6 GB, dentro de Always Free. Solo se publica el frontend Spring; Node no se despliega allí.
+- Servicios: `db` (PostgreSQL 16), `mailpit`, `backend-spring`, `frontend-spring` (nginx) y `caddy`.
+- Archivos: `deploy/oci/compose.yaml`, `Caddyfile`, `install.sh`, `seed.sh` y `README.md`.
+- Las imágenes se compilan en un equipo aarch64 y se cargan con `docker load`; en la instancia, `install.sh` ejecuta `docker compose up -d --no-build` porque el build con contextos `../BackendSpring` y `../Frontend` falla en Compose 5.
+- Secretos: `deploy/oci/.env` se genera en la instancia (contraseña de PostgreSQL y `JWT_SECRET`); no se versiona.
+- Puertos abiertos en la security list: 22, 80, 443 y 8025.
+
+```bash
+# En la instancia
+cd /home/opc/syspyme/deploy/oci
+./install.sh          # levanta el stack con las imágenes cargadas
+./seed.sh --reset     # recrea la empresa demo y los domicilios
+```
+
 ## Entorno
 
 - Backend: `PORT`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_ADMIN_DB`, `DB_SSL`, `JWT_SECRET`, `CODE_EXPIRATION_MINUTES`, `CORS_ORIGINS`, `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`.
@@ -90,13 +110,16 @@ Frontend (desde `Frontend/`):
 - Backend es `"type": "module"`: imports con extensión `.js` explícita.
 - Frontend es TypeScript estricto (`.ts`/`.tsx`). Los tipos compartidos están en `src/types/api.ts` y `src/types/forms.ts`; los errores de API se normalizan con `src/utils/errors.ts`. React Compiler está activo en `vite.config.js`. Estilos en CSS plano bajo `src/styles/`.
 - Usa la instancia `src/config/axios.ts` en vez de `axios` directo, para respetar `VITE_API_URL`.
-- `main` es la rama base. Los workflows de Azure se movieron a `docs/legacy/azure-workflows/` y no se ejecutan; el despliegue objetivo es OCI.
+- `main` es la rama base y `develop` concentra el trabajo actual (se integra por PR). Los workflows de Azure se movieron a `docs/legacy/azure-workflows/` y no se ejecutan; el despliegue es OCI.
+- `docs/` está en `.gitignore` por decisión del proyecto. Lo que debe versionarse va en la raíz (`AGENTS.md`, `README.md`, `INICIO_IA.md`, `deploy/oci/`).
 
 ## Trampas conocidas
 
 - No reintroduzcas Azure (`@azure/*`, Key Vault, `DefaultAzureCredential`): no hay cuenta ni credenciales.
 - Para crear una BD de tenant se usa la conexión administrativa (`DB_ADMIN_DB`, por defecto `postgres`); si el rol no tiene `CREATEDB`, el registro de empresa falla.
 - Los dos backends deben responder el mismo contrato. Si cambias un endpoint, actualiza Node y Spring, y verifica con `Backend/npm test` y `BackendSpring/./mvnw test`.
+- En OCI no hay registro de contenedores del free tier: las imágenes se compilan fuera (aarch64) y se cargan con `docker load`. No reintroduzcas un `--build` en `deploy/oci/install.sh`.
+- El seed demo no debe usar el estado `EN_CAMINO`: la interfaz solo permite pasar de `PENDIENTE` a `ENTREGADO` (la API acepta los tres estados).
 - `BackendSpring/` usa la misma normalización de nombre de BD que Node; no la cambies sin migrar `empresas.db_name`.
 - Los montos se guardan como `NUMERIC(12,2)`; `pg` los devuelve como string. Convierte con `Number()` antes de operar.
 - El XML/PDF se generan en memoria; no escribas archivos en rutas relativas al cwd salvo en `tmp/`.
