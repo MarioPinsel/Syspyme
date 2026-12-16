@@ -5,7 +5,7 @@ function Homepage() {
     <div className="home-container">
       <section className="hero-section">
         <h1>
-          “Gestiona, cumple y crece: <br /> contabilidad fácil para MiPyMEs.”
+          “Gestiona, vende y crece: <br /> tu punto de venta para MiPyMEs.”
         </h1>
       </section>
 
@@ -16,9 +16,8 @@ function Homepage() {
             Bienvenido a <span>SysPyME</span>
           </h2>
           <p>
-            Digitaliza y gestiona tu contabilidad en una plataforma segura y
-            sencilla. Cumple la normativa, integra facturación electrónica y
-            optimiza tu MiPyME para crecer y enfocarte en tu negocio.
+            Gestiona tu negocio en una plataforma sencilla: clientes, inventario,
+            ventas y facturación simulada en un solo lugar.
           </p>
         </div>
       </section>
@@ -29,9 +28,7 @@ function Homepage() {
           <div className="step-card">
             <div className="step-number">1</div>
             <h3>Registra tu empresa</h3>
-            <p>Crea tu cuenta en pocos minutos. Solo necesitas tu información básica y correo electrónico, en la parte
-              superior izquierda de la página verás Registra tu empresa 
-            </p>
+            <p>Crea tu cuenta con tu información básica y correo electrónico desde «Registra tu empresa».</p>
           </div>
 
           <div className="step-card">
@@ -57,9 +54,8 @@ function Homepage() {
           <div className="section-text">
             <h3>Gestión inteligente</h3>
             <p>
-            SyspyME es la herramienta que transforma la manera en que las pymes administran su negocio. Centraliza tus procesos, automatiza tareas y te brinda información clara para tomar decisiones rápidas y acertadas.
-Con una interfaz moderna y fácil de usar, Syspyme te permite gestionar tu empresa desde cualquier navegador, optimizando tiempos, reduciendo errores y potenciando tu productividad.
-Es más que un software: es tu aliado para crecer, organizarte y llevar tu negocio al siguiente nivel.
+            Syspyme centraliza clientes, productos e inventario en una interfaz sencilla.
+            Desde cualquier navegador puedes gestionar tu empresa, reducir errores y ahorrar tiempo.
             </p>
           </div>
         </div>
@@ -69,11 +65,11 @@ Es más que un software: es tu aliado para crecer, organizarte y llevar tu negoc
             <img src="/Facturación Electronica.jpg" alt="Facturación electrónica" />
           </div>
           <div className="section-text">
-            <h3>Facturación electrónica</h3>
+            <h3>Facturación simulada</h3>
             <p>
-            Con SyspyME, la facturación electrónica se vuelve simple, rápida y completamente automatizada. Genera facturas válidas ante la DIAN en segundos, sin procesos complicados ni herramientas externas.
-  El sistema centraliza tus clientes, productos y comprobantes, permitiéndote emitir, enviar y consultar facturas desde cualquier navegador. Además, Syspyme mantiene todos tus documentos organizados, seguros y siempre disponibles.
-  Ahorra tiempo, reduce errores y garantiza el cumplimiento legal con una solución diseñada para que tu negocio facture sin estrés.
+            Emite facturas de prueba con XML tipo UBL, CUFE simulado y PDF, y envíalas por correo.
+            El sistema conserva tus comprobantes para consultarlos desde el navegador.
+            Es una simulación educativa: no tiene validez fiscal ni integración con la DIAN.
             </p>
           </div>
         </div>
@@ -85,38 +81,13 @@ Es más que un software: es tu aliado para crecer, organizarte y llevar tu negoc
           <div className="section-text">
             <h3>Crece con SysPyME</h3>
             <p>
-            SyspyME evoluciona contigo. A medida que tu empresa amplía sus servicios, clientes o alcance, la plataforma se adapta para seguirte el ritmo. Nuestro enfoque está en brindarte estabilidad, soporte continuo y herramientas que fortalecen tus operaciones a medida que avanzas.
-Ya sea que estés iniciando o expandiéndote, SyspyME te ofrece una base sólida para que crezcas seguro, con una solución que escala sin complicaciones y que siempre está lista para dar el siguiente paso contigo.
+            Agrega productos, clientes y usuarios a medida que tu empresa crece,
+            sobre una base sencilla de mantener y ampliar.
             </p>
           </div>
         </div>
       </section>
 
-      <section className="team-section">
-        <div className="team-card">
-          <img src="/Mario.jpeg" alt="Mario A. Pinto" className="team-photo" />
-          <h3>Mario A. Pinto</h3>
-          <p>Ingeniero de requerimientos</p>
-        </div>
-
-        <div className="team-card">
-          <img src="/Esteban.jpeg" alt="Esteban Guzmán" className="team-photo" />
-          <h3>Esteban Guzmán</h3>
-          <p>Ingeniero de bases de datos</p>
-        </div>
-
-        <div className="team-card">
-          <img src="/Fabian.jpeg" alt="Fabian A. Barón" className="team-photo" />
-          <h3>Fabian A. Barón</h3>
-          <p>Ingeniero de Backend</p>
-        </div>
-
-        <div className="team-card">
-          <img src="/Santiago.jpeg" alt="Santiago Ramírez" className="team-photo" />
-          <h3>Santiago Ramírez</h3>
-          <p>Ingeniero de Frontend</p>
-        </div>
-      </section>
     </div>
   );
 }

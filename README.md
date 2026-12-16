@@ -13,6 +13,7 @@ con mapa.
 
 ## Capturas
 
+![Inicio](capturas/home.png)
 ![Inicio de sesión](capturas/login.png)
 ![Panel](capturas/dashboard.png)
 ![Venta](capturas/venta.png)

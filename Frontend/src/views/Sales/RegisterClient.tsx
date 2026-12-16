@@ -75,7 +75,7 @@ export default function RegisterClient() {
               required: "El nombre es obligatorio",
               minLength: { value: 3, message: "Debe tener al menos 3 caracteres" },
             })}
-            placeholder="Ej: Santiago Ramirez"
+            placeholder="Ej: Juan Pérez"
           />
           {errors.name && (
             <p className="error-message">{errors.name.message}</p>
