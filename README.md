@@ -11,13 +11,21 @@ con mapa.
 > La facturación es **simulada** con fines académicos: no tiene validez fiscal
 > ni integración con la DIAN.
 
+## Capturas
+
+![Inicio de sesión](capturas/login.png)
+![Panel](capturas/dashboard.png)
+![Venta](capturas/venta.png)
+![Inventario](capturas/inventario.png)
+![Smart City](capturas/smartcity.png)
+
 ## Funcionalidades
 
 - **Cuentas por empresa:** registro de empresa con verificación por correo,
   usuario administrador y empleados.
 - **Login en dos pasos:** contraseña de empresa y usuario → código de 6 dígitos
   por correo → JWT de sesión.
-- **Multiempresa real:** una base de datos PostgreSQL independiente por empresa.
+- **Multiempresa:** una base de datos PostgreSQL independiente por empresa.
 - **Clientes:** creación, listado y actualización.
 - **Inventario:** productos, lotes por fecha de ingreso y consumo FIFO.
 - **Ventas:** múltiples ítems, stock validado, transacción con rollback, IVA del
@@ -128,7 +136,7 @@ cp .env.example .env        # ajusta credenciales y JWT_SECRET
 cd Frontend
 cp .env.example .env
 npm install
-npm run dev:spring          # http://localhost:5173 apuntando a Spring
+npm run dev                 # http://localhost:5173 apuntando a Spring
 ```
 
 Variables principales del backend (`BackendSpring/.env`):
@@ -207,25 +215,8 @@ docker compose run --rm -e SPRING_PROFILES_ACTIVE=seed -e SEED_RESET=true backen
 `deploy/oci/` contiene un compose de producción con `db`, `mailpit`,
 `backend-spring`, `frontend-spring` y `caddy` (HTTPS automático). Las imágenes se
 compilan fuera del servidor y se cargan con `docker load`; por eso el compose se
-levanta con `--no-build`.
-
-```bash
-# Construir y empaquetar las imágenes (por ejemplo, para arm64)
-docker buildx build --platform linux/arm64 --load \
-  -t syspyme-oci-backend-spring:latest -f BackendSpring/Dockerfile BackendSpring
-docker buildx build --platform linux/arm64 --load \
-  -t syspyme-oci-frontend-spring:latest -f Frontend/Dockerfile Frontend
-docker save syspyme-oci-backend-spring:latest syspyme-oci-frontend-spring:latest \
-  | gzip > images.tar.gz
-```
-
-```bash
-# En el servidor, con las fuentes y las imágenes copiadas
-gunzip -c images.tar.gz | docker load
-cd deploy/oci
-./install.sh            # genera .env y ejecuta docker compose up -d --no-build
-./seed.sh --reset       # ejecuta el seed Java en un contenedor temporal
-```
+levanta con `--no-build` mediante `install.sh` y el seed se ejecuta con
+`seed.sh`.
 
 ## API
 
@@ -269,3 +260,9 @@ protegidas esperan `Authorization: Bearer <token>`.
 - **Una sola instancia:** no hay alta disponibilidad ni réplica; el despliegue
   es de demostración.
 - **Sin app móvil nativa** ni integraciones con sistemas contables externos.
+
+## Equipo y mi aporte
+
+Proyecto en equipo del curso Gestión de Proyectos TIC, Universidad Piloto
+de Colombia. Fui el gestor del proyecto y trabajé en el backend Spring Boot, la
+arquitectura multiempresa y la facturación simulada.

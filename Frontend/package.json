@@ -7,10 +7,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "start": "node server.js",
-    "dev": "vite",
-    "dev:spring": "vite --mode spring",
-    "build": "tsc --noEmit && vite build",
-    "build:spring": "tsc --noEmit && vite build --mode spring"
+    "dev": "vite --mode spring",
+    "build": "tsc --noEmit && vite build --mode spring"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.90.8",
