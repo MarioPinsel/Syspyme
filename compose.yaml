@@ -24,31 +24,6 @@ services:
       - "1025:1025"
     restart: unless-stopped
 
-  backend-node:
-    build:
-      context: ./Backend
-    environment:
-      PORT: 3000
-      DB_HOST: db
-      DB_PORT: 5432
-      DB_USER: syspyme
-      DB_PASSWORD: syspyme
-      DB_NAME: syspyme_core
-      DB_ADMIN_DB: postgres
-      DB_SSL: "false"
-      JWT_SECRET: docker-local-syspyme-secret-change-me
-      CORS_ORIGINS: http://localhost:8081,http://localhost:8082
-      MAIL_TRANSPORT: smtp
-      SMTP_HOST: mailpit
-      SMTP_PORT: 1025
-      MAIL_FROM: "SysPyME <no-reply@syspyme.local>"
-    depends_on:
-      db:
-        condition: service_healthy
-      mailpit:
-        condition: service_started
-    restart: unless-stopped
-
   backend-spring:
     build:
       context: ./BackendSpring
@@ -62,7 +37,7 @@ services:
       DB_ADMIN_DB: postgres
       DB_SSL: "false"
       JWT_SECRET: docker-local-syspyme-secret-change-me
-      CORS_ORIGINS: http://localhost:8081,http://localhost:8082
+      CORS_ORIGINS: http://localhost:5173,http://localhost:8082
       MAIL_TRANSPORT: smtp
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
@@ -72,20 +47,6 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_started
-    restart: unless-stopped
-
-  frontend-node:
-    build:
-      context: ./Frontend
-      args:
-        VITE_API_URL: /api
-    environment:
-      BACKEND_UPSTREAM: backend-node:3000
-    ports:
-      - "8081:80"
-    depends_on:
-      backend-node:
-        condition: service_healthy
     restart: unless-stopped
 
   frontend-spring:

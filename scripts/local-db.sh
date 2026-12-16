@@ -6,11 +6,15 @@ PGDATA="${PGDATA:-$HOME/.local/share/syspyme/pgdata}"
 PGPORT="${PGPORT:-5432}"
 PG_SOCKET_DIR="${PG_SOCKET_DIR:-/tmp/opencode}"
 
-if [ -f "$ROOT_DIR/Backend/.env" ]; then
-  set -a
-  # shellcheck disable=SC1091
-  source "$ROOT_DIR/Backend/.env"
-  set +a
+if [ -f "$ROOT_DIR/BackendSpring/.env" ]; then
+  while IFS='=' read -r key value; do
+    case "$key" in
+      DB_*)
+        value="${value%\"}"; value="${value#\"}"
+        export "$key=$value"
+        ;;
+    esac
+  done < <(grep -E '^[A-Z_]+=' "$ROOT_DIR/BackendSpring/.env")
 fi
 
 DB_USER="${DB_USER:-syspyme}"
